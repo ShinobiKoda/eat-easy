@@ -1,0 +1,122 @@
+import "server-only";
+
+import { cacheLife, cacheTag } from "next/cache";
+import { createPublicClient } from "@/lib/supabase/public";
+
+export const CATALOG_TAG = "catalog";
+
+export type Restaurant = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  address: string;
+  imageUrl: string | null;
+  currency: string;
+};
+
+export type MenuOption = { id: string; name: string; priceKobo: number };
+
+export type MenuItem = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+  priceKobo: number;
+  rating: number;
+  reviewCount: number;
+  tags: string[];
+  nutrition: { kcal?: number; grams?: number; protein?: number; carbs?: number; fat?: number };
+  ingredients: string[];
+  isAvailable: boolean;
+  categoryId: string | null;
+  options: MenuOption[];
+};
+
+export type Menu = {
+  restaurant: Restaurant;
+  categories: { id: string; name: string }[];
+  items: MenuItem[];
+};
+
+export async function getRestaurants(): Promise<Restaurant[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CATALOG_TAG);
+
+  const { data, error } = await createPublicClient()
+    .from("restaurants")
+    .select("id, slug, name, description, address, image_url, currency")
+    .eq("is_active", true)
+    .order("name");
+  if (error) throw error;
+
+  return data.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    name: r.name,
+    description: r.description,
+    address: r.address,
+    imageUrl: r.image_url,
+    currency: r.currency,
+  }));
+}
+
+export async function getMenu(slug: string): Promise<Menu | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CATALOG_TAG, `${CATALOG_TAG}:${slug}`);
+
+  const supabase = createPublicClient();
+  const { data: r, error } = await supabase
+    .from("restaurants")
+    .select(
+      `id, slug, name, description, address, image_url, currency,
+       menu_categories (id, name, sort_order),
+       menu_items (id, slug, name, description, image_url, price_kobo, rating, review_count, tags,
+                   nutrition, ingredients, is_available, category_id,
+                   menu_item_options (id, name, price_kobo, is_available, sort_order))`,
+    )
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (error) throw error;
+  if (!r) return null;
+
+  return {
+    restaurant: {
+      id: r.id,
+      slug: r.slug,
+      name: r.name,
+      description: r.description,
+      address: r.address,
+      imageUrl: r.image_url,
+      currency: r.currency,
+    },
+    categories: [...r.menu_categories]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((c) => ({ id: c.id, name: c.name })),
+    items: [...r.menu_items]
+      .sort((a, b) => Number(b.rating) - Number(a.rating) || a.name.localeCompare(b.name))
+      .map((i) => ({
+        id: i.id,
+        slug: i.slug,
+        name: i.name,
+        description: i.description,
+        imageUrl: i.image_url,
+        priceKobo: i.price_kobo,
+        rating: Number(i.rating),
+        reviewCount: i.review_count,
+        tags: i.tags,
+        nutrition: (i.nutrition ?? {}) as MenuItem["nutrition"],
+        ingredients: i.ingredients,
+        isAvailable: i.is_available,
+        categoryId: i.category_id,
+        options: [...i.menu_item_options]
+          .filter((o) => o.is_available)
+          .sort((a, b) => a.sort_order - b.sort_order)
+          .map((o) => ({ id: o.id, name: o.name, priceKobo: o.price_kobo })),
+      })),
+  };
+}

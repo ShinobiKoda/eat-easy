@@ -413,6 +413,7 @@ export type Database = {
           id: string
           notes: string | null
           paid_at: string | null
+          payment_url: string | null
           reference: string
           restaurant_id: string
           status: Database["public"]["Enums"]["order_status"]
@@ -433,6 +434,7 @@ export type Database = {
           id?: string
           notes?: string | null
           paid_at?: string | null
+          payment_url?: string | null
           reference: string
           restaurant_id: string
           status?: Database["public"]["Enums"]["order_status"]
@@ -452,6 +454,7 @@ export type Database = {
           id?: string
           notes?: string | null
           paid_at?: string | null
+          payment_url?: string | null
           reference?: string
           restaurant_id?: string
           status?: Database["public"]["Enums"]["order_status"]
@@ -700,6 +703,7 @@ export type Database = {
           id: string
           notes: string | null
           paid_at: string | null
+          payment_url: string | null
           reference: string
           restaurant_id: string
           status: Database["public"]["Enums"]["order_status"]
@@ -728,6 +732,7 @@ export type Database = {
           id: string
           notes: string | null
           paid_at: string | null
+          payment_url: string | null
           reference: string
           restaurant_id: string
           status: Database["public"]["Enums"]["order_status"]
@@ -774,6 +779,7 @@ export type Database = {
           id: string
           notes: string | null
           paid_at: string | null
+          payment_url: string | null
           reference: string
           restaurant_id: string
           status: Database["public"]["Enums"]["order_status"]
@@ -817,6 +823,7 @@ export type Database = {
           id: string
           notes: string | null
           paid_at: string | null
+          payment_url: string | null
           reference: string
           restaurant_id: string
           status: Database["public"]["Enums"]["order_status"]

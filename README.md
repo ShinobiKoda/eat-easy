@@ -45,6 +45,16 @@ Rules: the browser never writes orders, payments or coupons. Orders are created 
 update public.profiles set role = 'admin' where email = 'you@example.com';
 ```
 
+## Payments (Paystack)
+
+1. In the Paystack dashboard (test mode), copy the **test** secret and public keys into `.env.local` as `PAYSTACK_SECRET_KEY` and `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY`.
+2. For deployed environments, set the webhook URL to `https://<your-domain>/api/webhooks/paystack`.
+3. Locally, Paystack can't reach your webhook. That's fine: when Paystack redirects back to `/orders/<id>`, the page verifies the transaction with Paystack directly.
+
+Flow: checkout calls `place_order` (DB prices the order) → server initializes a Paystack transaction using the order's reference → customer pays on Paystack → webhook and/or return page call Paystack's verify API → `mark_order_paid` (service role, amount-checked, idempotent) → order page updates live via Supabase Realtime.
+
+Test card: `4084 0840 8408 4081`, any future expiry, CVV `408`, PIN `0000`, OTP `123456`.
+
 ## Hosted Supabase project setup
 
 1. Create the project, then `npx supabase link` and `npx supabase db push`.
