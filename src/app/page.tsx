@@ -6,8 +6,9 @@ import { ScrollExpandMedia } from "@/components/ui/scroll-expansion-hero";
 import { BigWordmark, MagneticLink } from "@/features/landing/components/footer-bits";
 import { BrowseArt, PayArt, TrackArt } from "@/features/landing/components/illustrations";
 import { MoodChat } from "@/features/landing/components/mood-chat";
-import { CountUp, DrawIn, Glow, Kicker, Reveal, SplitHeading, TiltCard, VelocityMarquee } from "@/features/landing/components/motion-bits";
+import { CountUp, DrawIn, Glow, Reveal, SplitHeading, TiltCard, VelocityMarquee } from "@/features/landing/components/motion-bits";
 import { RewardsMeter } from "@/features/landing/components/rewards-meter";
+import { SmoothScroll } from "@/features/landing/components/smooth-scroll";
 import { HERO, getLandingData } from "@/features/landing/data";
 
 const PAGE_BG = "#212134";
@@ -18,6 +19,7 @@ export default async function LandingPage() {
 
   return (
     <div className="relative overflow-x-clip bg-[#212134] text-ink-100 [color-scheme:dark]">
+      <SmoothScroll />
       <LandingNav />
 
       <ScrollExpandMedia
@@ -25,7 +27,6 @@ export default async function LandingPage() {
         mediaSrc={HERO.media}
         mediaAlt="Skewers sizzling over an open grill"
         title="Eat Easy"
-        eyebrow="Food, made easy"
         hint="Scroll to dig in"
         overlay={
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 text-white md:flex-row md:items-end md:justify-between">
@@ -74,11 +75,10 @@ export default async function LandingPage() {
       <section id="how" className="relative scroll-mt-24 py-24">
         <Glow />
         <div className="relative mx-auto max-w-6xl px-5">
-          <Kicker>How it works</Kicker>
           <SplitHeading
             text="From craving to doorstep"
             accent="in three taps."
-            className="mt-4 max-w-3xl font-display text-4xl font-bold tracking-tight text-white sm:text-6xl"
+            className="max-w-3xl font-display text-4xl font-bold tracking-tight text-white sm:text-6xl"
           />
           <div className="mt-16 grid gap-6 md:grid-cols-3">
             {[
@@ -108,8 +108,7 @@ export default async function LandingPage() {
       {/* Restaurants */}
       <section id="restaurants" className="relative scroll-mt-24 pt-24">
         <div className="mx-auto max-w-6xl px-5">
-          <Kicker>The kitchens</Kicker>
-          <SplitHeading text="Where are we" accent="eating tonight?" className="mt-4 max-w-3xl font-display text-4xl font-bold tracking-tight text-white sm:text-6xl" />
+          <SplitHeading text="Where are we" accent="eating tonight?" className="max-w-3xl font-display text-4xl font-bold tracking-tight text-white sm:text-6xl" />
         </div>
         <RestaurantDeck cards={deck} ground={PAGE_BG} />
       </section>
@@ -117,7 +116,7 @@ export default async function LandingPage() {
       {/* Dishes */}
       {dishes.length > 1 && (
         <section id="menu" className="relative scroll-mt-24 bg-gradient-to-b from-[#212134] via-[#2c2c45] to-[#212134]">
-          <DishOrbitCarousel dishes={dishes} kicker="Top rated this week" />
+          <DishOrbitCarousel dishes={dishes} />
         </section>
       )}
 
@@ -127,13 +126,12 @@ export default async function LandingPage() {
           <Glow />
           <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-2">
             <div>
-              <Kicker>Menu assistant</Kicker>
-              <SplitHeading text="Not sure what you want?" accent="Tell us how you feel." className="mt-4 font-display text-4xl font-bold tracking-tight text-white sm:text-5xl" />
+              <SplitHeading text="Not sure what you want?" accent="Tell us how you feel." className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl" />
               <Reveal delay={0.2}>
                 <p className="mt-5 max-w-lg text-lg text-ink-300">
                   Pick a mood and a budget. The assistant reads every menu and comes back with dishes that fit, priced to the naira.
                 </p>
-                <p className="mt-4 inline-flex rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-plum-100 ring-1 ring-white/10">Coming soon to your account</p>
+                <p className="mt-3 text-sm text-ink-400">Coming soon to your account.</p>
               </Reveal>
             </div>
             <Reveal delay={0.1}>
@@ -149,8 +147,7 @@ export default async function LandingPage() {
           <div aria-hidden className="absolute -top-24 -right-24 size-80 rounded-full bg-brand-500/30 blur-3xl" />
           <div className="relative grid items-center gap-10 md:grid-cols-[1.3fr_1fr]">
             <div>
-              <Kicker>Weekly rewards</Kicker>
-              <SplitHeading text="Eat more," accent="pay less." className="mt-4 font-display text-4xl font-bold tracking-tight sm:text-6xl" />
+              <SplitHeading text="Eat more," accent="pay less." className="font-display text-4xl font-bold tracking-tight sm:text-6xl" />
               <p className="mt-4 max-w-md text-plum-100">Every order fills your weekly bar. Hit the goal and the next one&apos;s on us, plus coupons for new kitchens.</p>
               <MagneticLink href="/signup" className="mt-8 inline-flex h-13 items-center rounded-2xl bg-white px-7 font-semibold text-plum-700 transition-colors hover:bg-brand-50">
                 Create a free account

@@ -31,28 +31,6 @@ export function SplitHeading({ text, accent, className }: { text: string; accent
   );
 }
 
-/** Small uppercase label with a line that draws in. */
-export function Kicker({ children }: { children: ReactNode }) {
-  return (
-    <motion.p
-      className="flex items-center gap-3 text-xs font-bold tracking-[0.3em] text-brand-400 uppercase"
-      initial={{ opacity: 0 }}
-      whileInView={{ opacity: 1 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.6 }}
-    >
-      <motion.span
-        className="h-px w-10 origin-left bg-brand-400"
-        initial={{ scaleX: 0 }}
-        whileInView={{ scaleX: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.8, ease: EASE }}
-      />
-      {children}
-    </motion.p>
-  );
-}
-
 /** Fades and lifts children in once when they scroll into view. */
 export function Reveal({ children, delay = 0, className, y = 32 }: { children: ReactNode; delay?: number; className?: string; y?: number }) {
   return (

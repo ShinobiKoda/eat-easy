@@ -31,14 +31,12 @@ export async function getLandingData() {
 
   const deck: DeckCard[] = menus.map((m, i) => {
     const r = m.restaurant;
-    const tags = [...new Set(m.items.flatMap((it) => it.tags))].filter((t) => t !== "Most Popular").slice(0, 3);
     return {
       href: `/restaurants/${r.slug}`,
       name: r.name,
       meta: `${m.items.length} dishes · ${r.address}`,
       summary: r.description ?? `Freshly made dishes from ${r.name}.`,
       image: unsplash(PLACE_PHOTOS[i % PLACE_PHOTOS.length]),
-      tags,
       accent: ACCENTS[i % ACCENTS.length],
     };
   });

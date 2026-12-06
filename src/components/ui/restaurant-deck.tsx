@@ -20,8 +20,6 @@ export type DeckCard = {
   meta: string;
   summary: string;
   image: string;
-  /** Up to three short tags shown on the card. */
-  tags?: string[];
   accent: string;
 };
 
@@ -79,21 +77,9 @@ function Card({ c, i, count, progress, still, ground }: {
         <div className="relative aspect-[16/9] w-full max-sm:aspect-[4/5]">
           <Image src={c.image} alt="" fill unoptimized sizes="(max-width: 1280px) 100vw, 1280px" className="object-cover" loading={i < 2 ? "eager" : "lazy"} />
           <div className="absolute inset-0 bg-gradient-to-t from-ink-900/85 via-ink-900/20 to-transparent" />
-          <div className="absolute top-0 left-0 flex flex-col gap-3 p-6 sm:p-10">
-            <span className="w-fit rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-[0.2em] text-white uppercase backdrop-blur">
-              {String(i + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-            </span>
-          </div>
           <div className="absolute bottom-0 left-0 flex max-w-xl flex-col gap-3 p-6 pr-40 sm:p-10 sm:pr-72">
             <h3 className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">{c.name}</h3>
             <p className="line-clamp-2 text-sm text-ink-100 sm:text-base">{c.summary}</p>
-            {c.tags && (
-              <ul className="hidden flex-wrap gap-2 sm:flex">
-                {c.tags.map((t) => (
-                  <li key={t} className="rounded-full border border-white/25 px-3 py-1 text-xs font-semibold text-white">{t}</li>
-                ))}
-              </ul>
-            )}
           </div>
         </div>
         <Visit c={c} ground={ground} />
