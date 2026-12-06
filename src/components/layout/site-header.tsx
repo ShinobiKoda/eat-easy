@@ -55,6 +55,12 @@ async function Account() {
       <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl bg-white p-2 shadow-xl ring-1 ring-ink-100 dark:bg-ink-800 dark:ring-ink-700">
         <p className="truncate px-3 py-2 text-sm text-ink-500">{user.email}</p>
         <Link href="/orders" className="block rounded-xl px-3 py-2 text-sm font-semibold hover:bg-ink-50 dark:hover:bg-ink-700">My orders</Link>
+        {(user.role === "staff" || user.role === "admin") && (
+          <Link href="/staff" className="block rounded-xl px-3 py-2 text-sm font-semibold hover:bg-ink-50 dark:hover:bg-ink-700">Kitchen board</Link>
+        )}
+        {user.role === "admin" && (
+          <Link href="/admin" className="block rounded-xl px-3 py-2 text-sm font-semibold hover:bg-ink-50 dark:hover:bg-ink-700">Admin dashboard</Link>
+        )}
         <SignOutButton className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" />
       </div>
     </details>
