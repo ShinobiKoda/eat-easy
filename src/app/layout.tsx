@@ -10,7 +10,6 @@ export const metadata: Metadata = {
   title: { default: "Eat Easy", template: "%s · Eat Easy" },
   description: "Order from your favourite restaurants, get AI-picked dishes for your mood, and earn rewards.",
   openGraph: { images: "/og-image.png" },
-  icons: { icon: "/favicon.png" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

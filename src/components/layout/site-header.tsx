@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 import { Suspense } from "react";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { CartButton } from "@/features/cart/components/cart-button";
@@ -8,8 +9,8 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-ink-100/80 bg-ink-50/80 backdrop-blur-lg dark:border-ink-800 dark:bg-ink-900/80">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
-        <Link href="/" className="font-display text-xl font-bold text-plum-500 dark:text-plum-100">
-          Eat Easy
+        <Link href="/" aria-label="Eat Easy home">
+          <Logo />
         </Link>
         <nav className="hidden items-center gap-1 text-sm font-semibold sm:flex">
           <NavLink href="/restaurants">Restaurants</NavLink>

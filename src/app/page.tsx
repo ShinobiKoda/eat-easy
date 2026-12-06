@@ -1,30 +1,202 @@
-import Image from "next/image";
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
+import { DishOrbitCarousel } from "@/components/ui/dish-orbit-carousel";
+import { RestaurantDeck } from "@/components/ui/restaurant-deck";
+import { ScrollExpandMedia } from "@/components/ui/scroll-expansion-hero";
+import { BigWordmark, MagneticLink } from "@/features/landing/components/footer-bits";
+import { BrowseArt, PayArt, TrackArt } from "@/features/landing/components/illustrations";
+import { MoodChat } from "@/features/landing/components/mood-chat";
+import { CountUp, DrawIn, Glow, Kicker, Reveal, SplitHeading, TiltCard, VelocityMarquee } from "@/features/landing/components/motion-bits";
+import { RewardsMeter } from "@/features/landing/components/rewards-meter";
+import { HERO, getLandingData } from "@/features/landing/data";
 
-// Temporary landing page. The polished marketing landing page is a later phase.
-export default function LandingPage() {
+const PAGE_BG = "#212134";
+
+export default async function LandingPage() {
+  const { deck, dishes, moods, cuisines, dishCount, restaurantCount, avgRating } = await getLandingData();
+  const half = Math.ceil(cuisines.length / 2);
+
   return (
-    <main className="mx-auto grid min-h-dvh w-full max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-2">
-      <div className="flex flex-col gap-6">
-        <span className="w-fit rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-600">
-          Food, made easy
-        </span>
-        <h1 className="font-display text-5xl font-bold leading-tight tracking-tight text-ink-900 lg:text-6xl">
-          Order what you&apos;re craving, <span className="text-plum-500">without the hassle.</span>
-        </h1>
-        <p className="max-w-lg text-lg text-ink-600">
-          Browse local restaurants, let our assistant pick dishes for your mood and budget, and earn rewards every week.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Link href="/signup" className="inline-flex h-12 items-center rounded-xl bg-gradient-to-r from-brand-400 to-brand-500 px-6 font-semibold text-white shadow-sm hover:brightness-105">
-            Get started
-          </Link>
-          <Link href="/login" className="inline-flex h-12 items-center rounded-xl border border-ink-200 bg-white px-6 font-semibold text-ink-800 hover:bg-ink-50">
-            Log in
-          </Link>
+    <div className="relative overflow-x-clip bg-[#212134] text-ink-100 [color-scheme:dark]">
+      <LandingNav />
+
+      <ScrollExpandMedia
+        bgImageSrc={HERO.background}
+        mediaSrc={HERO.media}
+        mediaAlt="Skewers sizzling over an open grill"
+        title="Eat Easy"
+        eyebrow="Food, made easy"
+        hint="Scroll to dig in"
+        overlay={
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 text-white md:flex-row md:items-end md:justify-between">
+            <div className="max-w-2xl">
+              <p className="font-display text-4xl leading-[1.05] font-bold tracking-tight sm:text-6xl">
+                Order what you&apos;re craving, <span className="text-brand-400">without the hassle.</span>
+              </p>
+              <p className="mt-4 max-w-lg text-lg text-ink-100">
+                Local kitchens, a menu assistant that reads your mood and budget, and rewards every week.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/signup" className="inline-flex h-13 items-center rounded-2xl bg-gradient-to-r from-brand-400 to-brand-500 px-7 font-semibold text-white shadow-[0_18px_40px_-12px_rgba(255,123,44,0.8)] transition hover:brightness-105">
+                Start ordering
+              </Link>
+              <Link href="/restaurants" className="inline-flex h-13 items-center rounded-2xl border border-white/30 bg-white/10 px-7 font-semibold text-white backdrop-blur transition hover:bg-white/20">
+                Browse menus
+              </Link>
+            </div>
+          </div>
+        }
+      />
+
+      {/* Stats + tickers */}
+      <section className="relative py-16">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-5 md:grid-cols-4">
+          {[
+            { v: <CountUp to={restaurantCount} />, l: "kitchens" },
+            { v: <CountUp to={dishCount} suffix="+" />, l: "dishes on the menu" },
+            { v: <CountUp to={avgRating} decimals={1} suffix="★" />, l: "average rating" },
+            { v: <CountUp to={3} suffix=" taps" />, l: "from craving to checkout" },
+          ].map((s, i) => (
+            <Reveal key={s.l} delay={i * 0.08} className="border-l border-white/10 pl-5">
+              <p className="font-display text-4xl font-bold text-white sm:text-5xl">{s.v}</p>
+              <p className="mt-1 text-sm text-ink-400">{s.l}</p>
+            </Reveal>
+          ))}
         </div>
-      </div>
-      <Image src="/images/welcome-page-illustration.svg" alt="" width={560} height={520} priority className="mx-auto h-auto w-full max-w-lg" />
-    </main>
+        <div className="mt-16 flex flex-col gap-4">
+          <VelocityMarquee items={cuisines.slice(0, half)} className="text-ink-700" />
+          <VelocityMarquee items={cuisines.slice(half)} reverse className="text-plum-300/50" />
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section id="how" className="relative scroll-mt-24 py-24">
+        <Glow />
+        <div className="relative mx-auto max-w-6xl px-5">
+          <Kicker>How it works</Kicker>
+          <SplitHeading
+            text="From craving to doorstep"
+            accent="in three taps."
+            className="mt-4 max-w-3xl font-display text-4xl font-bold tracking-tight text-white sm:text-6xl"
+          />
+          <div className="mt-16 grid gap-6 md:grid-cols-3">
+            {[
+              { art: <BrowseArt />, n: "01", title: "Pick a kitchen", body: `${restaurantCount} restaurants and ${dishCount} dishes, with live prices and what's sold out.` },
+              { art: <PayArt />, n: "02", title: "Pay securely", body: "Checkout with Paystack. Prices and coupons are checked on our side, never in your browser." },
+              { art: <TrackArt />, n: "03", title: "Track it live", body: "Watch your order go from paid to preparing to ready, the moment the kitchen moves it." },
+            ].map((s, i) => (
+              <Reveal key={s.n} delay={i * 0.12} y={60}>
+                <TiltCard className="h-full rounded-[28px]">
+                  <article className="flex h-full flex-col gap-5 rounded-[28px] bg-white/[0.04] p-6 ring-1 ring-white/10 backdrop-blur-sm">
+                    <div className="rounded-2xl bg-[#1a1a2b] p-4 ring-1 ring-white/5">
+                      <DrawIn>{s.art}</DrawIn>
+                    </div>
+                    <div>
+                      <p className="font-display text-sm font-bold text-brand-400">{s.n}</p>
+                      <h3 className="mt-1 font-display text-2xl font-bold text-white">{s.title}</h3>
+                      <p className="mt-2 text-ink-300">{s.body}</p>
+                    </div>
+                  </article>
+                </TiltCard>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Restaurants */}
+      <section id="restaurants" className="relative scroll-mt-24 pt-24">
+        <div className="mx-auto max-w-6xl px-5">
+          <Kicker>The kitchens</Kicker>
+          <SplitHeading text="Where are we" accent="eating tonight?" className="mt-4 max-w-3xl font-display text-4xl font-bold tracking-tight text-white sm:text-6xl" />
+        </div>
+        <RestaurantDeck cards={deck} ground={PAGE_BG} />
+      </section>
+
+      {/* Dishes */}
+      {dishes.length > 1 && (
+        <section id="menu" className="relative scroll-mt-24 bg-gradient-to-b from-[#212134] via-[#2c2c45] to-[#212134]">
+          <DishOrbitCarousel dishes={dishes} kicker="Top rated this week" />
+        </section>
+      )}
+
+      {/* Assistant */}
+      {moods.length > 0 && (
+        <section className="relative py-28">
+          <Glow />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-2">
+            <div>
+              <Kicker>Menu assistant</Kicker>
+              <SplitHeading text="Not sure what you want?" accent="Tell us how you feel." className="mt-4 font-display text-4xl font-bold tracking-tight text-white sm:text-5xl" />
+              <Reveal delay={0.2}>
+                <p className="mt-5 max-w-lg text-lg text-ink-300">
+                  Pick a mood and a budget. The assistant reads every menu and comes back with dishes that fit, priced to the naira.
+                </p>
+                <p className="mt-4 inline-flex rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-plum-100 ring-1 ring-white/10">Coming soon to your account</p>
+              </Reveal>
+            </div>
+            <Reveal delay={0.1}>
+              <MoodChat picks={moods} />
+            </Reveal>
+          </div>
+        </section>
+      )}
+
+      {/* Rewards */}
+      <section className="mx-auto max-w-6xl px-5 pb-28">
+        <Reveal className="relative overflow-hidden rounded-[36px] bg-gradient-to-br from-plum-500 via-[#4a4579] to-[#2c2c45] p-10 text-white ring-1 ring-white/10 sm:p-16">
+          <div aria-hidden className="absolute -top-24 -right-24 size-80 rounded-full bg-brand-500/30 blur-3xl" />
+          <div className="relative grid items-center gap-10 md:grid-cols-[1.3fr_1fr]">
+            <div>
+              <Kicker>Weekly rewards</Kicker>
+              <SplitHeading text="Eat more," accent="pay less." className="mt-4 font-display text-4xl font-bold tracking-tight sm:text-6xl" />
+              <p className="mt-4 max-w-md text-plum-100">Every order fills your weekly bar. Hit the goal and the next one&apos;s on us, plus coupons for new kitchens.</p>
+              <MagneticLink href="/signup" className="mt-8 inline-flex h-13 items-center rounded-2xl bg-white px-7 font-semibold text-plum-700 transition-colors hover:bg-brand-50">
+                Create a free account
+              </MagneticLink>
+            </div>
+            <RewardsMeter />
+          </div>
+        </Reveal>
+      </section>
+
+      {/* Footer */}
+      <footer className="relative overflow-hidden border-t border-white/10">
+        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 pt-16 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-sm">
+            <Logo tone="light" />
+            <p className="mt-4 text-sm text-ink-400">Food, made easy. Local kitchens, secure Paystack checkout, live order tracking.</p>
+          </div>
+          <nav className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm font-semibold text-ink-300">
+            <Link href="/restaurants" className="hover:text-white">Restaurants</Link>
+            <Link href="/signup" className="hover:text-white">Sign up</Link>
+            <a href="#how" className="hover:text-white">How it works</a>
+            <Link href="/login" className="hover:text-white">Log in</Link>
+          </nav>
+        </div>
+        <BigWordmark text="Eat Easy" />
+        <p className="pb-8 text-center text-xs text-ink-600">Photos from Unsplash.</p>
+      </footer>
+    </div>
+  );
+}
+
+function LandingNav() {
+  return (
+    <header className="fixed inset-x-0 top-4 z-40 px-4">
+      <nav className="mx-auto flex h-14 max-w-5xl items-center gap-2 rounded-2xl bg-ink-900/70 pr-2 pl-3 text-sm font-semibold text-white shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/10 backdrop-blur-xl">
+        <Link href="/" className="mr-auto">
+          <Logo tone="light" />
+        </Link>
+        <a href="#how" className="hidden rounded-lg px-3 py-2 text-ink-200 hover:text-white md:block">How it works</a>
+        <a href="#restaurants" className="hidden rounded-lg px-3 py-2 text-ink-200 hover:text-white md:block">Restaurants</a>
+        <a href="#menu" className="hidden rounded-lg px-3 py-2 text-ink-200 hover:text-white md:block">Menu</a>
+        <Link href="/login" className="rounded-lg px-3 py-2 text-ink-200 hover:text-white">Log in</Link>
+        <Link href="/signup" className="rounded-xl bg-gradient-to-r from-brand-400 to-brand-500 px-4 py-2 text-white hover:brightness-105">
+          Get started
+        </Link>
+      </nav>
+    </header>
   );
 }
