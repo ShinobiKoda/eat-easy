@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import Image from "next/image";
+import { DishImage } from "@/components/ui/dish-image";
 import { useOptimistic, useState, useTransition } from "react";
 import { formatMoney } from "@/lib/money";
 import { setItemAvailability, setItemPrice } from "../actions";
@@ -24,7 +24,7 @@ export function MenuItemRow({
       <td className="px-6 py-3">
         <div className="flex items-center gap-3">
           <div className="relative size-10 shrink-0 overflow-hidden rounded-xl bg-ink-100">
-            {item.image_url && <Image src={item.image_url} alt="" fill sizes="40px" className="object-cover" />}
+            {item.image_url && <DishImage src={item.image_url} alt="" fill sizes="40px" className="object-cover" />}
           </div>
           <div>
             <p className="font-semibold">{item.name}</p>

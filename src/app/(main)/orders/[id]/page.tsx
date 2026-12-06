@@ -1,6 +1,6 @@
 import { clsx } from "clsx";
 import type { Metadata } from "next";
-import Image from "next/image";
+import { DishImage } from "@/components/ui/dish-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -106,7 +106,7 @@ function OrderView({ order }: { order: OrderDetail }) {
             return (
               <li key={i.id} className="flex items-center gap-4 py-4">
                 <div className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-ink-100">
-                  {i.image_url && <Image src={i.image_url} alt="" fill sizes="56px" className="object-cover" />}
+                  {i.image_url && <DishImage src={i.image_url} alt="" fill sizes="56px" className="object-cover" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{i.quantity} × {i.name}</p>

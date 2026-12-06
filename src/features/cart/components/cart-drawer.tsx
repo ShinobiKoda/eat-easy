@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { DishImage } from "@/components/ui/dish-image";
 import Link from "next/link";
 import { Quantity } from "@/components/ui/quantity";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
@@ -36,7 +37,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             {c.lines.map((l) => (
               <li key={l.key} className="flex gap-4 py-4">
                 <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-ink-100">
-                  {l.imageUrl && <Image src={l.imageUrl} alt="" fill sizes="64px" className="object-cover" />}
+                  {l.imageUrl && <DishImage src={l.imageUrl} alt="" fill sizes="64px" className="object-cover" />}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <div className="flex justify-between gap-3">

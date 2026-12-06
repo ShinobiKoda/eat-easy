@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import Image from "next/image";
+import { DishImage } from "@/components/ui/dish-image";
 import { useDeferredValue, useMemo, useState } from "react";
 import { cartTotals, useCart } from "@/features/cart/store";
 import { CartDrawer } from "@/features/cart/components/cart-drawer";
@@ -126,7 +126,7 @@ function DishCard({ item, currency, onOpen }: { item: MenuItem; currency: string
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-ink-100">
         {item.imageUrl && (
-          <Image src={item.imageUrl} alt={item.name} fill sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
+          <DishImage src={item.imageUrl} alt={item.name} fill sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
             className="object-cover transition duration-500 group-hover:scale-105" />
         )}
         {!item.isAvailable && (

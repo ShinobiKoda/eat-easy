@@ -28,7 +28,12 @@ export type MenuItem = {
   reviewCount: number;
   tags: string[];
   nutrition: { kcal?: number; grams?: number; protein?: number; carbs?: number; fat?: number };
+  /** Measured lines, e.g. "3/4 cup soy sauce". */
   ingredients: string[];
+  cuisine: string | null;
+  /** Cooking steps in order. */
+  method: string[];
+  sourceUrl: string | null;
   isAvailable: boolean;
   categoryId: string | null;
   options: MenuOption[];
@@ -75,7 +80,7 @@ export async function getMenu(slug: string): Promise<Menu | null> {
       `id, slug, name, description, address, image_url, currency,
        menu_categories (id, name, sort_order),
        menu_items (id, slug, name, description, image_url, price_kobo, rating, review_count, tags,
-                   nutrition, ingredients, is_available, category_id,
+                   nutrition, ingredients, cuisine, method, source_url, is_available, category_id,
                    menu_item_options (id, name, price_kobo, is_available, sort_order))`,
     )
     .eq("slug", slug)
@@ -111,6 +116,9 @@ export async function getMenu(slug: string): Promise<Menu | null> {
         tags: i.tags,
         nutrition: (i.nutrition ?? {}) as MenuItem["nutrition"],
         ingredients: i.ingredients,
+        cuisine: i.cuisine,
+        method: i.method,
+        sourceUrl: i.source_url,
         isAvailable: i.is_available,
         categoryId: i.category_id,
         options: [...i.menu_item_options]

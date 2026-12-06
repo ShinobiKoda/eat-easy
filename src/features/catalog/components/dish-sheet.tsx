@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { DishImage } from "@/components/ui/dish-image";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Quantity } from "@/components/ui/quantity";
@@ -60,7 +60,7 @@ function DishBody({
   return (
     <>
       <div className="relative aspect-[16/10] w-full shrink-0 bg-ink-100">
-        {item.imageUrl && <Image src={item.imageUrl} alt={item.name} fill sizes="(min-width:640px) 576px, 100vw" className="object-cover" />}
+        {item.imageUrl && <DishImage src={item.imageUrl} alt={item.name} fill sizes="(min-width:640px) 576px, 100vw" className="object-cover" />}
         <div className="absolute top-4 right-4">
           <SheetClose onClick={onClose} />
         </div>
@@ -71,10 +71,11 @@ function DishBody({
             <h2 className="font-display text-2xl font-bold">{item.name}</h2>
             <p className="text-xl font-bold text-plum-500 tabular-nums dark:text-plum-100">{formatMoney(item.priceKobo, restaurant.currency)}</p>
           </div>
+          {item.cuisine && <p className="text-sm font-semibold text-brand-600 dark:text-brand-400">{item.cuisine}</p>}
           {item.description && <p className="text-ink-600 dark:text-ink-300">{item.description}</p>}
           {item.tags.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              {item.tags.map((t) => (
+              {item.tags.filter((t) => t !== item.cuisine).map((t) => (
                 <span key={t} className="rounded-full bg-ink-100 px-3 py-1 text-xs font-semibold text-ink-600 dark:bg-ink-800 dark:text-ink-300">{t}</span>
               ))}
             </div>
@@ -90,6 +91,48 @@ function DishBody({
               </div>
             ))}
           </dl>
+        )}
+
+        {item.ingredients.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h3 className="font-semibold">What&apos;s in it</h3>
+            <ul className="grid gap-x-6 gap-y-1.5 text-sm text-ink-600 sm:grid-cols-2 dark:text-ink-300">
+              {item.ingredients.map((line, i) => (
+                <li key={i} className="flex gap-2">
+                  <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-500" />
+                  <span className="first-letter:uppercase">{line}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {item.method.length > 0 && (
+          <details className="group rounded-2xl ring-1 ring-ink-100 dark:ring-ink-700">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+              How it&apos;s made
+              <span className="text-sm font-normal text-ink-500">
+                {item.method.length} steps
+                <span aria-hidden className="ml-2 inline-block transition group-open:rotate-180">⌄</span>
+              </span>
+            </summary>
+            <ol className="flex flex-col gap-3 px-4 pb-4 text-sm text-ink-600 dark:text-ink-300">
+              {item.method.map((step, i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-plum-50 text-xs font-bold text-plum-500 dark:bg-ink-800 dark:text-plum-100">{i + 1}</span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+            {item.sourceUrl && (
+              <p className="border-t border-ink-100 px-4 py-3 text-xs text-ink-500 dark:border-ink-700">
+                Recipe from{" "}
+                <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2 hover:text-ink-900 dark:hover:text-white">
+                  TheMealDB
+                </a>
+              </p>
+            )}
+          </details>
         )}
 
         {item.options.length > 0 && (
