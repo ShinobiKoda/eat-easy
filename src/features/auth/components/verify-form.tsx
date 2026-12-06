@@ -25,7 +25,9 @@ export function VerifyForm() {
         <FormMessage>{error ?? (sendFailed ? "We couldn't send your code. Tap \"Resend code\" below to try again." : undefined)}</FormMessage>
         <input type="hidden" name="email" value={email} />
         <Field label="Verification code" name="token" inputMode="numeric" autoComplete="one-time-code"
-          maxLength={6} pattern="\d{6}" required autoFocus placeholder="000000" className="[&_input]:text-center [&_input]:text-2xl [&_input]:tracking-[0.5em]"
+          pattern="\d{6}" required autoFocus placeholder="000000"
+          // Digits only, capped at 6, so a pasted "123 456" still works.
+          onInput={(ev) => { ev.currentTarget.value = ev.currentTarget.value.replace(/\D/g, "").slice(0, 6); }} className="[&_input]:text-center [&_input]:text-2xl [&_input]:tracking-[0.5em]"
           error={fieldErrors.token ?? fieldErrors.email} />
         <Button type="submit" pending={pending}>Verify email</Button>
       </form>
