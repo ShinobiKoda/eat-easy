@@ -2,7 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Routes anyone can open. Everything else requires a session.
-const PUBLIC_PREFIXES = ["/login", "/signup", "/verify", "/forgot-password", "/auth", "/restaurants"];
+const PUBLIC_PREFIXES = [
+  "/login", "/signup", "/verify", "/forgot-password", "/auth", "/restaurants",
+  // Email previews; the route itself 404s in production.
+  ...(process.env.NODE_ENV === "production" ? [] : ["/dev"]),
+];
 // Signed-in users are bounced away from these.
 const GUEST_ONLY = ["/login", "/signup", "/verify", "/forgot-password"];
 

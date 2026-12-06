@@ -4,6 +4,7 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { getCurrentUser } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { initializeTransaction, isPaystackConfigured } from "@/lib/paystack";
+import { byUser, rateLimit } from "@/lib/rate-limit";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { checkoutInputSchema, type CheckoutInput, type Quote } from "./schemas";
 
@@ -65,6 +66,10 @@ export async function placeOrder(input: CheckoutInput): Promise<Result<{ payment
 
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Please log in to continue." };
+
+  // Each attempt creates an order row and a Paystack transaction, so cap them per person.
+  const limit = await rateLimit("checkout.place-order", [byUser(user.id)], { limit: 10, windowSeconds: 10 * 60 });
+  if (!limit.ok) return { ok: false, error: limit.message };
 
   const { restaurantId, items, couponCode, tipKobo, notes } = parsed.data;
   const supabase = await createClient();

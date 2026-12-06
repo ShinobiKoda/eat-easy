@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { env } from "@/lib/env";
+import { createAccountAndEmail, sendPasswordReset, sendVerificationCode } from "./emails";
+import { byIp, byValue, rateLimit, type RateLimitRule } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import {
   forgotPasswordSchema,
@@ -20,6 +22,23 @@ export type FormState = {
   values?: Record<string, string>;
 };
 
+const MIN = 60;
+// Per-IP limits stop floods from one machine; per-email limits stop one account being
+// hammered from many machines. Counted before Supabase is ever called.
+const LIMITS = {
+  loginIp: { limit: 20, windowSeconds: 10 * MIN },
+  loginEmail: { limit: 5, windowSeconds: 5 * MIN },
+  signupIp: { limit: 5, windowSeconds: 60 * MIN },
+  verifyIp: { limit: 10, windowSeconds: 10 * MIN },
+  verifyEmail: { limit: 5, windowSeconds: 10 * MIN },
+  resendIp: { limit: 5, windowSeconds: 10 * MIN },
+  resendEmail: { limit: 3, windowSeconds: 10 * MIN },
+  oauthIp: { limit: 20, windowSeconds: 10 * MIN },
+  resetIp: { limit: 5, windowSeconds: 15 * MIN },
+  resetEmail: { limit: 3, windowSeconds: 15 * MIN },
+  updatePasswordIp: { limit: 10, windowSeconds: 15 * MIN },
+} satisfies Record<string, RateLimitRule>;
+
 function fieldErrors(error: z.ZodError) {
   return z.flattenError(error).fieldErrors as Record<string, string[] | undefined>;
 }
@@ -30,8 +49,14 @@ function keep(formData: FormData, ...names: string[]) {
 }
 
 export async function login(_: FormState, formData: FormData): Promise<FormState> {
+  const ipLimit = await rateLimit("auth.login", [byIp()], LIMITS.loginIp);
+  if (!ipLimit.ok) return { error: ipLimit.message, values: keep(formData, "email") };
+
   const parsed = loginSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values: keep(formData, "email") };
+
+  const emailLimit = await rateLimit("auth.login", [byValue("email", parsed.data.email)], LIMITS.loginEmail);
+  if (!emailLimit.ok) return { error: emailLimit.message, values: keep(formData, "email") };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -48,36 +73,40 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
 
 export async function signup(_: FormState, formData: FormData): Promise<FormState> {
   const values = keep(formData, "fullName", "email", "phone");
+  const limit = await rateLimit("auth.signup", [byIp()], LIMITS.signupIp);
+  if (!limit.ok) return { error: limit.message, values };
+
   const parsed = signupSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
 
   const { email, password, fullName, phone } = parsed.data;
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: { full_name: fullName, phone },
-      emailRedirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/home`,
-    },
-  });
-
-  if (error) {
-    if (error.code === "weak_password") return { fieldErrors: { password: [error.message] }, values };
-    if (error.code === "over_email_send_rate_limit") {
-      return { error: "Too many attempts. Please wait a minute and try again.", values };
+  let sent = true;
+  try {
+    const result = await createAccountAndEmail({ email, password, fullName, phone });
+    if (!result.ok) {
+      if (result.reason === "weak_password") return { fieldErrors: { password: [result.message] }, values };
+      return { error: "We couldn't create your account. Please try again.", values };
     }
-    return { error: "We couldn't create your account. Please try again.", values };
+  } catch (err) {
+    // The account exists but the email didn't go out; the verify screen offers a resend.
+    console.error("[auth] signup email failed", err);
+    sent = false;
   }
 
-  // Supabase returns success even if the email already exists (prevents account enumeration).
-  redirect(`/verify?email=${encodeURIComponent(email)}`);
+  // Existing addresses land here too (they get an email instead), so the form can't reveal who has an account.
+  redirect(`/verify?email=${encodeURIComponent(email)}${sent ? "" : "&error=send"}`);
 }
 
 export async function verifyEmail(_: FormState, formData: FormData): Promise<FormState> {
   const values = keep(formData, "email");
+  const ipLimit = await rateLimit("auth.verify", [byIp()], LIMITS.verifyIp);
+  if (!ipLimit.ok) return { error: ipLimit.message, values };
+
   const parsed = verifySchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+
+  const emailLimit = await rateLimit("auth.verify", [byValue("email", parsed.data.email)], LIMITS.verifyEmail);
+  if (!emailLimit.ok) return { error: emailLimit.message, values };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ ...parsed.data, type: "email" });
@@ -90,13 +119,26 @@ export async function resendCode(_: FormState, formData: FormData): Promise<Form
   const parsed = forgotPasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "Enter a valid email address" };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resend({ type: "signup", email: parsed.data.email });
-  if (error) return { error: "Please wait a minute before requesting another code" };
+  const [ipLimit, emailLimit] = await Promise.all([
+    rateLimit("auth.resend", [byIp()], LIMITS.resendIp),
+    rateLimit("auth.resend", [byValue("email", parsed.data.email)], LIMITS.resendEmail),
+  ]);
+  const blocked = [ipLimit, emailLimit].find((l) => !l.ok);
+  if (blocked && !blocked.ok) return { error: blocked.message };
+
+  try {
+    await sendVerificationCode(parsed.data.email);
+  } catch (err) {
+    console.error("[auth] resend email failed", err);
+    return { error: "We couldn't send the email. Please try again in a moment." };
+  }
   return { success: "A new code is on its way" };
 }
 
 export async function signInWithGoogle(formData: FormData) {
+  const limit = await rateLimit("auth.oauth", [byIp()], LIMITS.oauthIp);
+  if (!limit.ok) redirect("/login?error=rate");
+
   const supabase = await createClient();
   const next = safeNext(formData.get("next"));
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -108,19 +150,30 @@ export async function signInWithGoogle(formData: FormData) {
 }
 
 export async function requestPasswordReset(_: FormState, formData: FormData): Promise<FormState> {
+  const ipLimit = await rateLimit("auth.reset", [byIp()], LIMITS.resetIp);
+  if (!ipLimit.ok) return { error: ipLimit.message, values: keep(formData, "email") };
+
   const parsed = forgotPasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values: keep(formData, "email") };
 
-  const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/reset-password`,
-  });
+  const emailLimit = await rateLimit("auth.reset", [byValue("email", parsed.data.email)], LIMITS.resetEmail);
+  if (!emailLimit.ok) return { error: emailLimit.message, values: keep(formData, "email") };
+
+  try {
+    await sendPasswordReset(parsed.data.email);
+  } catch (err) {
+    console.error("[auth] reset email failed", err);
+    return { error: "We couldn't send the email. Please try again in a moment.", values: keep(formData, "email") };
+  }
 
   // Same message whether or not the account exists.
   return { success: "If an account exists for that email, a reset link is on its way." };
 }
 
 export async function updatePassword(_: FormState, formData: FormData): Promise<FormState> {
+  const limit = await rateLimit("auth.update-password", [byIp()], LIMITS.updatePasswordIp);
+  if (!limit.ok) return { error: limit.message };
+
   const parsed = resetPasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
 

@@ -37,7 +37,7 @@ export function Logo({ className, tone = "dark" }: { className?: string; tone?: 
   return (
     <span className={clsx("inline-flex items-center gap-2.5", className)}>
       <LogoMark className="size-9" animated />
-      <span className={clsx("font-display text-lg font-bold tracking-tight", tone === "light" ? "text-white" : "text-ink-900")}>
+      <span className={clsx("font-display text-lg font-bold tracking-tight", tone === "light" ? "text-white" : "text-ink-900 dark:text-white")}>
         Eat<span className="text-brand-400">Easy</span>
       </span>
     </span>

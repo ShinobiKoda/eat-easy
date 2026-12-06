@@ -2,6 +2,7 @@
 
 import { clsx } from "clsx";
 import Image from "next/image";
+import { DishImage } from "@/components/ui/dish-image";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -121,7 +122,7 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
             {c.lines.map((l) => (
               <li key={l.key} className="flex items-center gap-4 py-4">
                 <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-ink-100">
-                  {l.imageUrl && <Image src={l.imageUrl} alt="" fill sizes="64px" className="object-cover" />}
+                  {l.imageUrl && <DishImage src={l.imageUrl} alt="" fill sizes="64px" className="object-cover" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{l.name}</p>
@@ -194,7 +195,7 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
                 onClick={() => setTipPercent(p)}
                 className={clsx(
                   "h-12 rounded-xl font-semibold transition",
-                  tipPercent === p ? "bg-plum-500 text-white" : "bg-ink-50 text-ink-700 hover:bg-plum-50 dark:bg-ink-900 dark:text-ink-200",
+                  tipPercent === p ? "bg-plum-500 text-white" : "bg-ink-50 text-ink-700 hover:bg-plum-50 dark:bg-ink-900 dark:text-ink-200 dark:hover:bg-ink-700",
                 )}
               >
                 {p === 0 ? "No tip" : `${p}%`}

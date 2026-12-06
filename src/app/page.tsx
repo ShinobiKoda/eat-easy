@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { DishOrbitCarousel } from "@/components/ui/dish-orbit-carousel";
 import { RestaurantDeck } from "@/components/ui/restaurant-deck";
 import { ScrollExpandMedia } from "@/components/ui/scroll-expansion-hero";
@@ -173,7 +174,13 @@ export default async function LandingPage() {
           </nav>
         </div>
         <BigWordmark text="Eat Easy" />
-        <p className="pb-8 text-center text-xs text-ink-600">Photos from Unsplash.</p>
+        <div className="mx-auto flex max-w-6xl flex-col-reverse items-center justify-between gap-4 px-5 pb-8 sm:flex-row">
+          <p className="text-xs text-ink-600">Photos from Unsplash. Recipes from TheMealDB.</p>
+          <div className="flex items-center gap-3 text-xs text-ink-400">
+            <span>Theme</span>
+            <ThemeSwitcher />
+          </div>
+        </div>
       </footer>
     </div>
   );

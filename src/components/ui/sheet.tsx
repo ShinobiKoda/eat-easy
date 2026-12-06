@@ -60,7 +60,7 @@ export function SheetClose({ onClick, label = "Close" }: { onClick: () => void; 
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="grid size-10 place-items-center rounded-full bg-white/90 text-ink-700 shadow-sm transition hover:bg-white dark:bg-ink-800 dark:text-ink-100"
+      className="grid size-10 place-items-center rounded-full bg-white/90 text-ink-700 shadow-sm transition hover:bg-white dark:bg-ink-800 dark:text-ink-100 dark:hover:bg-ink-700"
     >
       <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />

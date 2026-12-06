@@ -86,9 +86,9 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
       <div className="flex items-center justify-between text-sm text-ink-500">
         <span>{total.toLocaleString()} order{total === 1 ? "" : "s"}</span>
         <div className="flex items-center gap-2">
-          {page > 1 && <Link href={href({ page: page - 1 })} className="rounded-full px-4 py-2 font-semibold ring-1 ring-ink-200 hover:bg-white dark:ring-ink-700">← Prev</Link>}
+          {page > 1 && <Link href={href({ page: page - 1 })} className="rounded-full px-4 py-2 font-semibold ring-1 ring-ink-200 hover:bg-white dark:ring-ink-700 dark:hover:bg-ink-800">← Prev</Link>}
           <span>Page {page} of {pages}</span>
-          {page < pages && <Link href={href({ page: page + 1 })} className="rounded-full px-4 py-2 font-semibold ring-1 ring-ink-200 hover:bg-white dark:ring-ink-700">Next →</Link>}
+          {page < pages && <Link href={href({ page: page + 1 })} className="rounded-full px-4 py-2 font-semibold ring-1 ring-ink-200 hover:bg-white dark:ring-ink-700 dark:hover:bg-ink-800">Next →</Link>}
         </div>
       </div>
     </div>
