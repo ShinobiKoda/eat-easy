@@ -170,6 +170,7 @@ export function DishOrbitCarousel({ dishes, height = "100svh", kicker }: { dishe
   const shown = useRef(-1);
   const dirRef = useRef<1 | -1>(1);
   const runs = useRef<AnimationPlaybackControls[]>([]);
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const reducedRef = useRef(false);
   const swipe = useRef<{ x: number; y: number } | null>(null);
 
@@ -192,7 +193,7 @@ export function DishOrbitCarousel({ dishes, height = "100svh", kicker }: { dishe
     return () => mq.removeEventListener("change", on);
   }, []);
 
-  // The swap: every dish is in the DOM; GSAP only moves the outgoing and incoming ones.
+  // The swap: every dish is in the DOM; Motion only moves the outgoing and incoming ones.
   useLayoutEffect(() => {
     const from = shown.current;
     const to = index;
@@ -212,6 +213,7 @@ export function DishOrbitCarousel({ dishes, height = "100svh", kicker }: { dishe
     const tint = dishes[to]?.accent ?? "transparent";
     runs.current.forEach((r) => r.stop());
     runs.current = [];
+    clearTimeout(settle.current);
     const shownState = (i: number, on: boolean) => {
       const p = parts(i);
       for (const el of [p.orbit, p.head, p.body]) if (el) Object.assign(el.style, { opacity: on ? "1" : "0", visibility: on ? "visible" : "hidden", transform: "none" });
@@ -224,14 +226,24 @@ export function DishOrbitCarousel({ dishes, height = "100svh", kicker }: { dishe
     // Lay everything out at rest: only the dish we are leaving (or arriving at, the first time) is visible.
     const base = from === -1 || from === to || reducedRef.current ? to : from;
     for (let i = 0; i < n; i++) shownState(i, i === base);
-    if (base === to) {
+    // The resting state for `to`. Applied straight away when there is nothing to animate, and
+    // again once the swap has had time to finish, so an interrupted or skipped animation can
+    // never leave the active dish's title or card hidden.
+    const finalize = () => {
+      runs.current.forEach((r) => r.stop());
+      runs.current = [];
+      for (let i = 0; i < n; i++) shownState(i, i === to);
       arc.current.a0 = rest[0];
       arc.current.a1 = rest[1];
       drawArc();
       if (arcRef.current) arcRef.current.style.fill = tint;
+    };
+    if (base === to) {
+      finalize();
       shown.current = to;
       return;
     }
+    settle.current = setTimeout(finalize, 1700);
     const a = parts(from);
     const b = parts(to);
     const d = dirRef.current;
@@ -255,7 +267,8 @@ export function DishOrbitCarousel({ dishes, height = "100svh", kicker }: { dishe
       if (b.t1) (b.t1 as HTMLElement).style.clipPath = HIDE_1;
       if (b.t2) (b.t2 as HTMLElement).style.clipPath = HIDE_2;
       if (b.eye) (b.eye as HTMLElement).style.opacity = "0";
-      run(animate(b.head, { opacity: [0, 1], visibility: "visible" }, { duration: 0.01, delay: 0.5 }));
+      Object.assign(b.head.style, { visibility: "visible", opacity: "0" });
+      run(animate(b.head, { opacity: [0, 1] }, { duration: 0.01, delay: 0.5 }));
       if (b.eye) run(animate(b.eye, { opacity: [0, 1], y: [6, 0] }, { duration: 0.4, delay: 0.55, ease: ease.out }));
       if (b.t1) run(animate(b.t1, { clipPath: [HIDE_1, SHOW] }, { duration: 0.7, delay: 0.55, ease: ease.out }));
       if (b.t2) run(animate(b.t2, { clipPath: [HIDE_2, SHOW] }, { duration: 0.7, delay: 0.62, ease: ease.out }));
@@ -265,7 +278,8 @@ export function DishOrbitCarousel({ dishes, height = "100svh", kicker }: { dishe
     if (b.body) {
       const rows = Array.from(b.body.children) as HTMLElement[];
       rows.forEach((r) => (r.style.opacity = "0"));
-      run(animate(b.body, { opacity: [0, 1], visibility: "visible", y: 0 }, { duration: 0.01, delay: 0.4 }));
+      Object.assign(b.body.style, { visibility: "visible", opacity: "0" });
+      run(animate(b.body, { opacity: [0, 1] }, { duration: 0.01, delay: 0.4 }));
       run(animate(rows, { opacity: [0, 1], y: [10, 0] }, { duration: 0.5, delay: stagger(0.06, { startDelay: 0.4 }), ease: ease.out }));
     }
     // the band stretches along the orbit with the plates, then settles into the next dish's span, morphing colour
@@ -275,7 +289,10 @@ export function DishOrbitCarousel({ dishes, height = "100svh", kicker }: { dishe
     shown.current = to;
   }, [index, n, dishes]);
 
-  useEffect(() => () => runs.current.forEach((r) => r.stop()), []);
+  useEffect(() => () => {
+    runs.current.forEach((r) => r.stop());
+    clearTimeout(settle.current);
+  }, []);
 
   const select = (next: number, dir: 1 | -1) => {
     if (next === indexRef.current) return;
