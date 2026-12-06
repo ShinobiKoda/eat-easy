@@ -14,7 +14,7 @@ export function CartButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Open cart, ${count} item${count === 1 ? "" : "s"}`}
-        className="relative grid size-11 place-items-center rounded-full bg-white text-ink-800 shadow-sm ring-1 ring-ink-100 transition hover:ring-plum-300 dark:bg-ink-800 dark:text-ink-50 dark:ring-ink-700"
+        className="relative grid size-11 place-items-center rounded-full bg-surface text-fg shadow-sm ring-1 ring-line transition hover:ring-plum-300"
       >
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
           <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6" strokeLinecap="round" strokeLinejoin="round" />

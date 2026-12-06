@@ -29,11 +29,11 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/admin">["s
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-ink-500">Last {days} days, compared with the {days} days before.</p>
-        <div className="flex gap-1 rounded-full bg-white p-1 ring-1 ring-ink-100 dark:bg-ink-800 dark:ring-ink-700">
+        <p className="text-fg-subtle">Last {days} days, compared with the {days} days before.</p>
+        <div className="flex gap-1 rounded-full bg-surface p-1 ring-1 ring-line">
           {PERIODS.map((p) => (
             <Link key={p} href={`/admin?days=${p}`} aria-current={p === days ? "page" : undefined}
-              className={clsx("rounded-full px-4 py-1.5 text-sm font-semibold", p === days ? "bg-plum-500 text-white" : "text-ink-600 dark:text-ink-300")}>
+              className={clsx("rounded-full px-4 py-1.5 text-sm font-semibold", p === days ? "bg-plum-500 text-white" : "text-fg-muted")}>
               {p}d
             </Link>
           ))}
@@ -50,7 +50,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/admin">["s
       <section className={card}>
         <div className="mb-6 flex items-baseline justify-between">
           <h2 className="font-display text-lg font-bold">Revenue per day</h2>
-          <Link href="/staff" className="text-sm font-semibold text-plum-500 hover:underline">{s.active_orders} active in kitchen →</Link>
+          <Link href="/staff" className="text-sm font-semibold text-accent hover:underline">{s.active_orders} active in kitchen →</Link>
         </div>
         <div className="flex h-48 items-end gap-[3px]" role="img" aria-label={`Daily revenue over the last ${days} days`}>
           {s.daily.map((d) => (
@@ -65,7 +65,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/admin">["s
             </div>
           ))}
         </div>
-        <div className="mt-2 flex justify-between text-xs text-ink-400">
+        <div className="mt-2 flex justify-between text-xs text-fg-subtle">
           <span>{s.daily[0] && dayFmt.format(new Date(s.daily[0].day))}</span>
           <span>Today</span>
         </div>
@@ -80,7 +80,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/admin">["s
                 <li key={t.name} className="flex items-center gap-3">
                   <span className="grid size-7 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-600">{i + 1}</span>
                   <span className="flex-1 truncate">{t.name}</span>
-                  <span className="text-sm text-ink-500">{t.quantity} sold</span>
+                  <span className="text-sm text-fg-subtle">{t.quantity} sold</span>
                 </li>
               ))}
             </ol>
@@ -92,7 +92,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/admin">["s
             {s.by_restaurant.map((r) => (
               <li key={r.name} className="flex items-center justify-between gap-3">
                 <span className="truncate">{r.name}</span>
-                <span className="text-right text-sm"><span className="font-semibold">{formatMoney(r.revenue_kobo, s.currency)}</span><span className="block text-ink-500">{r.orders} orders</span></span>
+                <span className="text-right text-sm"><span className="font-semibold">{formatMoney(r.revenue_kobo, s.currency)}</span><span className="block text-fg-subtle">{r.orders} orders</span></span>
               </li>
             ))}
           </ul>
@@ -103,7 +103,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/admin">["s
             <ul className="flex flex-col gap-2">
               {Object.entries(s.status_counts).map(([status, n]) => (
                 <li key={status}>
-                  <Link href={`/admin/orders?status=${status}`} className="flex justify-between rounded-xl px-2 py-1 hover:bg-ink-50 dark:hover:bg-ink-700">
+                  <Link href={`/admin/orders?status=${status}`} className="flex justify-between rounded-xl px-2 py-1 hover:bg-hover">
                     <span>{STATUS_LABEL[status as keyof typeof STATUS_LABEL]}</span>
                     <span className="font-semibold">{n}</span>
                   </Link>
@@ -120,7 +120,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/admin">["s
 function Stat({ label, value, delta }: { label: string; value: string; delta?: React.ReactNode }) {
   return (
     <div className={card}>
-      <p className="text-sm text-ink-500">{label}</p>
+      <p className="text-sm text-fg-subtle">{label}</p>
       <p className="mt-1 font-display text-2xl font-bold tabular-nums">{value}</p>
       <div className="mt-1 h-5">{delta}</div>
     </div>
@@ -128,7 +128,7 @@ function Stat({ label, value, delta }: { label: string; value: string; delta?: R
 }
 
 function Empty() {
-  return <p className="py-6 text-center text-sm text-ink-400">No orders in this period yet</p>;
+  return <p className="py-6 text-center text-sm text-fg-subtle">No orders in this period yet</p>;
 }
 
 function OverviewSkeleton() {

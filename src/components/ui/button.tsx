@@ -7,8 +7,8 @@ const variants: Record<Variant, string> = {
   primary:
     "bg-gradient-to-r from-brand-400 to-brand-500 text-white shadow-sm hover:brightness-105 active:brightness-95",
   secondary:
-    "border border-ink-200 bg-white text-ink-800 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-50 dark:hover:bg-ink-700",
-  ghost: "text-plum-500 hover:bg-plum-50 dark:text-plum-100 dark:hover:bg-ink-800",
+    "border border-line-strong bg-surface text-fg hover:bg-hover",
+  ghost: "text-accent hover:bg-accent-soft",
 };
 
 export function Button({

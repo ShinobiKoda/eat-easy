@@ -11,7 +11,7 @@ export default function SignupPage() {
     <>
       <AuthHeader
         title="Create your account"
-        subtitle={<>Already have one? <Link href="/login" className="font-semibold text-plum-500 hover:underline">Log in</Link></>}
+        subtitle={<>Already have one? <Link href="/login" className="font-semibold text-accent hover:underline">Log in</Link></>}
       />
       <GoogleButton />
       <Divider />

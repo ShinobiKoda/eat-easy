@@ -32,7 +32,7 @@ export function LoginForm() {
         <div className="flex flex-col gap-2">
           <Field label="Password" name="password" type="password" autoComplete="current-password" required
             placeholder="Your password" error={fieldErrors.password} />
-          <Link href="/forgot-password" className="self-end text-sm font-semibold text-plum-500 hover:underline dark:text-plum-300">
+          <Link href="/forgot-password" className="self-end text-sm font-semibold text-accent hover:underline">
             Forgot password?
           </Link>
         </div>

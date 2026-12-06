@@ -9,8 +9,8 @@ export const metadata: Metadata = { title: "Checkout" };
 export default function CheckoutPage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-5 py-10">
-      <h1 className="mb-8 font-display text-3xl font-bold tracking-tight text-ink-900 dark:text-white">Checkout</h1>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-ink-100 dark:bg-ink-800" />}>
+      <h1 className="mb-8 font-display text-3xl font-bold tracking-tight text-fg">Checkout</h1>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-fill" />}>
         <Checkout />
       </Suspense>
     </main>

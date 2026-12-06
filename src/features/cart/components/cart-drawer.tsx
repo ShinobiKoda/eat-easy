@@ -15,10 +15,10 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
 
   return (
     <Sheet open={open} onClose={onClose} side="right" label="Your cart">
-      <header className="flex items-center justify-between border-b border-ink-100 px-6 py-5 dark:border-ink-800">
+      <header className="flex items-center justify-between border-b border-line px-6 py-5">
         <div>
           <h2 className="font-display text-xl font-bold">Your cart</h2>
-          {c.restaurant && <p className="text-sm text-ink-500">from {c.restaurant.name}</p>}
+          {c.restaurant && <p className="text-sm text-fg-subtle">from {c.restaurant.name}</p>}
         </div>
         <SheetClose onClick={onClose} />
       </header>
@@ -27,16 +27,16 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
         <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
           <Image src="/images/cart-img.png" alt="" width={140} height={140} />
           <p className="font-semibold">Your cart is empty</p>
-          <Link href="/restaurants" onClick={onClose} className="font-semibold text-plum-500 hover:underline">
+          <Link href="/restaurants" onClick={onClose} className="font-semibold text-accent hover:underline">
             Browse restaurants
           </Link>
         </div>
       ) : (
         <>
-          <ul className="flex-1 divide-y divide-ink-100 overflow-y-auto px-6 dark:divide-ink-800">
+          <ul className="flex-1 divide-y divide-line overflow-y-auto px-6">
             {c.lines.map((l) => (
               <li key={l.key} className="flex gap-4 py-4">
-                <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-ink-100">
+                <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-fill">
                   {l.imageUrl && <DishImage src={l.imageUrl} alt="" fill sizes="64px" className="object-cover" />}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -45,7 +45,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                     <p className="font-semibold tabular-nums">{formatMoney(l.unitPriceKobo * l.quantity, currency)}</p>
                   </div>
                   {l.options.length > 0 && (
-                    <p className="text-sm text-ink-500">{l.options.map((o) => o.name).join(", ")}</p>
+                    <p className="text-sm text-fg-subtle">{l.options.map((o) => o.name).join(", ")}</p>
                   )}
                   <Quantity
                     label={`Quantity of ${l.name}`}
@@ -57,12 +57,12 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               </li>
             ))}
           </ul>
-          <footer className="flex flex-col gap-4 border-t border-ink-100 px-6 py-5 dark:border-ink-800">
+          <footer className="flex flex-col gap-4 border-t border-line px-6 py-5">
             <div className="flex justify-between text-lg font-bold">
               <span>Subtotal · {count} item{count === 1 ? "" : "s"}</span>
               <span className="tabular-nums">{formatMoney(subtotalKobo, currency)}</span>
             </div>
-            <p className="text-sm text-ink-500">Tax, tip and discounts are calculated at checkout.</p>
+            <p className="text-sm text-fg-subtle">Tax, tip and discounts are calculated at checkout.</p>
             <Link
               href="/checkout"
               onClick={onClose}

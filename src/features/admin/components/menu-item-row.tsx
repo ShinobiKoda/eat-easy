@@ -23,12 +23,12 @@ export function MenuItemRow({
     <tr className={clsx("transition", !available && "opacity-60")}>
       <td className="px-6 py-3">
         <div className="flex items-center gap-3">
-          <div className="relative size-10 shrink-0 overflow-hidden rounded-xl bg-ink-100">
+          <div className="relative size-10 shrink-0 overflow-hidden rounded-xl bg-fill">
             {item.image_url && <DishImage src={item.image_url} alt="" fill sizes="40px" className="object-cover" />}
           </div>
           <div>
             <p className="font-semibold">{item.name}</p>
-            <p className="text-xs text-ink-500">{item.category}</p>
+            <p className="text-xs text-fg-subtle">{item.category}</p>
           </div>
         </div>
       </td>
@@ -43,8 +43,8 @@ export function MenuItemRow({
             });
           }}
         >
-          <label className="flex items-center gap-1 rounded-xl px-3 ring-1 ring-ink-200 focus-within:ring-2 focus-within:ring-plum-300 dark:ring-ink-700">
-            <span className="text-ink-400">₦</span>
+          <label className="flex items-center gap-1 rounded-xl px-3 ring-1 ring-line-strong focus-within:ring-2 focus-within:ring-plum-300">
+            <span className="text-fg-subtle">₦</span>
             <span className="sr-only">Price of {item.name} in naira</span>
             <input value={price} onChange={(e) => { setPrice(e.target.value); setMessage(undefined); }} inputMode="decimal"
               className="h-9 w-24 bg-transparent tabular-nums outline-none" />
@@ -56,7 +56,7 @@ export function MenuItemRow({
       </td>
       <td className="px-6 py-3 text-right">
         <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
-          <span className="text-ink-500">{available ? "Available" : "Sold out"}</span>
+          <span className="text-fg-subtle">{available ? "Available" : "Sold out"}</span>
           <input
             type="checkbox"
             role="switch"
@@ -72,7 +72,7 @@ export function MenuItemRow({
             }}
             className="peer sr-only"
           />
-          <span aria-hidden className="relative h-6 w-11 rounded-full bg-ink-200 transition peer-checked:bg-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-plum-300 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5 dark:bg-ink-700" />
+          <span aria-hidden className="relative h-6 w-11 rounded-full bg-line-strong transition peer-checked:bg-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-plum-300 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5" />
         </label>
       </td>
     </tr>

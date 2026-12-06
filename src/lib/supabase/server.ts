@@ -2,6 +2,7 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { env } from "@/lib/env";
 import type { Database } from "./database.types";
@@ -11,6 +12,9 @@ import type { Database } from "./database.types";
  * acting as the signed-in user (RLS applies). Create one per request.
  */
 export async function createClient() {
+  // Auth checks read the clock (token expiry), so mark this as request-time work for
+  // Cache Components instead of letting a prerender capture Date.now().
+  await io();
   const cookieStore = await cookies();
 
   return createServerClient<Database>(

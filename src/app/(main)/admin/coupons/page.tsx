@@ -35,7 +35,7 @@ async function Coupons() {
     <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
       <section className={clsx(card, "overflow-x-auto p-0")}>
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-ink-100 text-ink-500 dark:border-ink-700">
+          <thead className="border-b border-line text-fg-subtle">
             <tr>
               <th className="px-6 py-3 font-semibold">Code</th>
               <th className="px-6 py-3 font-semibold">Offer</th>
@@ -44,8 +44,8 @@ async function Coupons() {
               <th className="px-6 py-3" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-ink-100 dark:divide-ink-700">
-            {promos.length === 0 && <tr><td colSpan={5} className="px-6 py-12 text-center text-ink-400">No promo codes yet</td></tr>}
+          <tbody className="divide-y divide-line">
+            {promos.length === 0 && <tr><td colSpan={5} className="px-6 py-12 text-center text-fg-subtle">No promo codes yet</td></tr>}
             {promos.map((p) => {
               const active = new Date(p.expires_at).getTime() > now && (p.usage_limit === null || p.used_count < p.usage_limit);
               return (
@@ -53,18 +53,18 @@ async function Coupons() {
                   <td className="px-6 py-3 font-mono font-bold">{p.code}</td>
                   <td className="px-6 py-3">
                     <span className="block font-semibold">{p.percent_off}% off{p.max_discount_kobo !== null && ` (max ${formatMoney(p.max_discount_kobo)})`}</span>
-                    <span className="text-ink-500">{p.description}</span>
-                    {p.min_subtotal_kobo > 0 && <span className="block text-xs text-ink-400">Min order {formatMoney(p.min_subtotal_kobo)}</span>}
+                    <span className="text-fg-subtle">{p.description}</span>
+                    {p.min_subtotal_kobo > 0 && <span className="block text-xs text-fg-subtle">Min order {formatMoney(p.min_subtotal_kobo)}</span>}
                   </td>
                   <td className="px-6 py-3 tabular-nums">{p.used_count}{p.usage_limit !== null && ` / ${p.usage_limit}`}</td>
-                  <td className="px-6 py-3 whitespace-nowrap text-ink-500">{dateFmt.format(new Date(p.expires_at))}</td>
+                  <td className="px-6 py-3 whitespace-nowrap text-fg-subtle">{dateFmt.format(new Date(p.expires_at))}</td>
                   <td className="px-6 py-3 text-right">{active && <EndPromoButton id={p.id} code={p.code} />}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-        <p className="border-t border-ink-100 px-6 py-3 text-xs text-ink-400 dark:border-ink-700">
+        <p className="border-t border-line px-6 py-3 text-xs text-fg-subtle">
           Plus {personalCount} personal coupons (welcome and milestone rewards) granted automatically.
         </p>
       </section>

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Desktop sidebar collapsed to icons; set on <html> before paint (see components/shell). */
+@custom-variant collapsed (&:where(html[data-sidebar="collapsed"], html[data-sidebar="collapsed"] *));
 
 /* Eat Easy brand tokens (carried over from the legacy app). */
 @theme {
@@ -30,16 +32,94 @@
   --font-display: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
+/*
+ * Semantic theme tokens. Components use these (bg-surface, text-fg, border-line,
+ * hover:bg-hover...) instead of pairing raw palette classes with dark: variants, so
+ * light and dark can never drift apart. Values flip on html.dark.
+ */
+:root {
+  --canvas: #f6f6f9;        /* page background */
+  --surface: #ffffff;       /* cards, sheets, inputs, menus */
+  --fill: #eaeaef;          /* quiet filled chips, skeletons, tracks */
+  --hover: #f0f0f5;         /* hover/pressed background on surfaces */
+  --line: #eaeaef;          /* hairlines, card rings, dividers */
+  --line-strong: #dcdce4;   /* input borders */
+  --fg: #212134;            /* headings, primary text */
+  --fg-muted: #666687;      /* body copy */
+  --fg-subtle: #8e8ea9;     /* captions, meta */
+  --accent: #615793;        /* plum text and links */
+  --accent-soft: #ebeaf2;   /* plum-tinted selected background */
+  --sidebar: #32324d;
+}
+html.dark {
+  --canvas: #2c2c45;
+  --surface: #32324d;
+  --fill: #3d3d5c;
+  --hover: #3d3d5c;
+  --line: #3d3d5c;
+  --line-strong: #4a4a6a;
+  --fg: #ffffff;
+  --fg-muted: #c0c0cf;
+  --fg-subtle: #8e8ea9;
+  --accent: #c4c0d7;
+  --accent-soft: #4a4579;
+  --sidebar: #212134;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-fill: var(--fill);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-sidebar: var(--sidebar);
+}
+
 @layer base {
   html {
     color-scheme: light;
+    --sidebar-w: 260px;
+  }
+  html[data-sidebar="collapsed"] {
+    --sidebar-w: 104px;
   }
   html.dark {
     color-scheme: dark;
   }
   body {
-    @apply bg-ink-50 text-ink-800 antialiased dark:bg-ink-900 dark:text-ink-50;
+    @apply bg-canvas text-fg antialiased;
   }
+}
+
+/* Skeleton shimmer: a soft highlight sweeping across placeholder blocks. */
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--fill);
+}
+/* Stop the shimmer once the image inside has loaded (DishImage sets data-loaded). */
+.skeleton:has(img[data-loaded])::after {
+  display: none;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--surface) 55%, transparent), transparent);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; }
 }
 
 @keyframes marquee {

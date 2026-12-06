@@ -11,7 +11,7 @@ export default function LoginPage() {
     <>
       <AuthHeader
         title="Welcome back"
-        subtitle={<>New here? <Link href="/signup" className="font-semibold text-plum-500 hover:underline">Create an account</Link></>}
+        subtitle={<>New here? <Link href="/signup" className="font-semibold text-accent hover:underline">Create an account</Link></>}
       />
       <Suspense>
         <LoginForm />

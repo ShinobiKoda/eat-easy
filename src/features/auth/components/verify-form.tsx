@@ -17,8 +17,8 @@ export function VerifyForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-ink-600 dark:text-ink-300">
-        We sent a 6-digit code to <strong className="text-ink-900 dark:text-white">{email || "your email"}</strong>.
+      <p className="text-fg-muted">
+        We sent a 6-digit code to <strong className="text-fg">{email || "your email"}</strong>.
         Enter it below, or tap the link in the email.
       </p>
       <form {...formProps} className="flex flex-col gap-5">

@@ -10,7 +10,7 @@ export default function ForgotPasswordPage() {
     <>
       <AuthHeader
         title="Forgot your password?"
-        subtitle={<>Remembered it? <Link href="/login" className="font-semibold text-plum-500 hover:underline">Log in</Link></>}
+        subtitle={<>Remembered it? <Link href="/login" className="font-semibold text-accent hover:underline">Log in</Link></>}
       />
       <ForgotPasswordForm />
     </>

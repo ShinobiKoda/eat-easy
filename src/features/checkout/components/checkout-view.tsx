@@ -98,15 +98,15 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
 
   if (!c.restaurant || c.lines.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-3xl bg-white p-12 text-center shadow-sm ring-1 ring-ink-100 dark:bg-ink-800 dark:ring-ink-700">
+      <div className="flex flex-col items-center gap-4 rounded-3xl bg-surface p-12 text-center shadow-sm ring-1 ring-line">
         <Image src="/images/cart-img.png" alt="" width={140} height={140} />
         <p className="text-lg font-semibold">Your cart is empty</p>
-        <Link href="/restaurants" className="font-semibold text-plum-500 hover:underline">Browse restaurants</Link>
+        <Link href="/restaurants" className="font-semibold text-accent hover:underline">Browse restaurants</Link>
       </div>
     );
   }
 
-  const card = "rounded-3xl bg-white p-6 shadow-sm ring-1 ring-ink-100 dark:bg-ink-800 dark:ring-ink-700";
+  const card = "rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line";
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
@@ -114,19 +114,19 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
         <section className={card}>
           <div className="mb-4 flex items-baseline justify-between">
             <h2 className="font-display text-xl font-bold">Your order</h2>
-            <Link href={`/restaurants/${c.restaurant.slug}`} className="text-sm font-semibold text-plum-500 hover:underline">
+            <Link href={`/restaurants/${c.restaurant.slug}`} className="text-sm font-semibold text-accent hover:underline">
               Add more from {c.restaurant.name}
             </Link>
           </div>
-          <ul className="divide-y divide-ink-100 dark:divide-ink-700">
+          <ul className="divide-y divide-line">
             {c.lines.map((l) => (
               <li key={l.key} className="flex items-center gap-4 py-4">
-                <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-ink-100">
+                <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-fill">
                   {l.imageUrl && <DishImage src={l.imageUrl} alt="" fill sizes="64px" className="object-cover" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{l.name}</p>
-                  {l.options.length > 0 && <p className="text-sm text-ink-500">{l.options.map((o) => o.name).join(", ")}</p>}
+                  {l.options.length > 0 && <p className="text-sm text-fg-subtle">{l.options.map((o) => o.name).join(", ")}</p>}
                 </div>
                 <Quantity label={`Quantity of ${l.name}`} value={l.quantity} min={0} onChange={(n) => cart.setQuantity(l.key, n)} />
                 <p className="w-24 text-right font-semibold tabular-nums">{formatMoney(l.unitPriceKobo * l.quantity, currency)}</p>
@@ -151,7 +151,7 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
                 onChange={(e) => setCouponInput(e.target.value)}
                 placeholder="Enter code"
                 aria-invalid={couponError ? true : undefined}
-                className="h-12 w-full rounded-xl border border-ink-200 bg-white px-4 uppercase outline-none focus:border-plum-500 focus:ring-2 focus:ring-plum-100 dark:border-ink-700 dark:bg-ink-900"
+                className="h-12 w-full rounded-xl border border-line-strong bg-surface px-4 uppercase outline-none focus:border-plum-500 focus:ring-2 focus:ring-plum-100 dark:focus:ring-plum-700"
               />
             </label>
             {appliedCoupon && !couponError ? (
@@ -176,7 +176,7 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
                   className="rounded-2xl border border-dashed border-brand-400 bg-brand-50 px-4 py-2 text-left text-sm transition hover:bg-brand-400/20 dark:bg-ink-900"
                 >
                   <span className="block font-bold text-brand-600">{cp.code}</span>
-                  <span className="text-ink-600 dark:text-ink-300">{cp.description}</span>
+                  <span className="text-fg-muted">{cp.description}</span>
                 </button>
               ))}
             </div>
@@ -195,7 +195,7 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
                 onClick={() => setTipPercent(p)}
                 className={clsx(
                   "h-12 rounded-xl font-semibold transition",
-                  tipPercent === p ? "bg-plum-500 text-white" : "bg-ink-50 text-ink-700 hover:bg-plum-50 dark:bg-ink-900 dark:text-ink-200 dark:hover:bg-ink-700",
+                  tipPercent === p ? "bg-plum-500 text-white" : "bg-fill text-fg-muted hover:bg-accent-soft",
                 )}
               >
                 {p === 0 ? "No tip" : `${p}%`}
@@ -203,13 +203,13 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
             ))}
           </div>
           <label className="mt-5 flex flex-col gap-2">
-            <span className="text-sm font-semibold text-ink-700 dark:text-ink-200">Notes for the kitchen (optional)</span>
+            <span className="text-sm font-semibold text-fg-muted">Notes for the kitchen (optional)</span>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value.slice(0, 500))}
               rows={2}
               placeholder="Allergies, no onions, extra spicy…"
-              className="rounded-xl border border-ink-200 bg-white p-4 outline-none focus:border-plum-500 focus:ring-2 focus:ring-plum-100 dark:border-ink-700 dark:bg-ink-900"
+              className="rounded-xl border border-line-strong bg-surface p-4 outline-none focus:border-plum-500 focus:ring-2 focus:ring-plum-100 dark:focus:ring-plum-700"
             />
           </label>
         </section>
@@ -223,14 +223,14 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
             {!!quote?.discountKobo && <Row label="Discount" value={-quote.discountKobo} currency={currency} accent />}
             <Row label="VAT" value={quote?.taxKobo} currency={currency} />
             <Row label="Tip" value={quote?.tipKobo} currency={currency} />
-            <div className="my-2 h-px bg-ink-100 dark:bg-ink-700" />
+            <div className="my-2 h-px bg-fill" />
             <Row label="Total" value={quote?.totalKobo} currency={currency} bold />
           </dl>
           <FormMessage>{quoteError ?? payError}</FormMessage>
           <Button onClick={pay} pending={paying} disabled={!quote || quoting || !!quoteError}>
             Pay {quote ? formatMoney(quote.totalKobo, currency) : ""}
           </Button>
-          <p className="text-center text-xs text-ink-500">Secure payment by Paystack. Card, bank transfer and USSD accepted.</p>
+          <p className="text-center text-xs text-fg-subtle">Secure payment by Paystack. Card, bank transfer and USSD accepted.</p>
         </section>
       </aside>
     </div>
@@ -241,7 +241,7 @@ function Row({ label, value, currency, bold, accent }: { label: string; value?: 
   return (
     <div className={clsx("flex justify-between", bold && "text-lg font-bold", accent && "text-emerald-600")}>
       <dt>{label}</dt>
-      <dd className="tabular-nums">{value === undefined ? <span className="inline-block h-4 w-16 animate-pulse rounded bg-ink-100" /> : formatMoney(value, currency)}</dd>
+      <dd className="tabular-nums">{value === undefined ? <span className="inline-block h-4 w-16 animate-pulse rounded bg-fill" /> : formatMoney(value, currency)}</dd>
     </div>
   );
 }

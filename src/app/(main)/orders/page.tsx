@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Your orders" };
 export default function OrdersPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-5 py-10">
-      <h1 className="mb-8 font-display text-3xl font-bold tracking-tight text-ink-900 dark:text-white">Your orders</h1>
+      <h1 className="mb-8 font-display text-3xl font-bold tracking-tight text-fg">Your orders</h1>
       <Suspense fallback={<ListSkeleton />}>
         <OrderList />
       </Suspense>
@@ -27,9 +27,9 @@ async function OrderList() {
 
   if (orders.length === 0) {
     return (
-      <div className="rounded-3xl bg-white p-12 text-center shadow-sm ring-1 ring-ink-100 dark:bg-ink-800 dark:ring-ink-700">
+      <div className="rounded-3xl bg-surface p-12 text-center shadow-sm ring-1 ring-line">
         <p className="text-lg font-semibold">No orders yet</p>
-        <Link href="/restaurants" className="mt-2 inline-block font-semibold text-plum-500 hover:underline">Find something to eat</Link>
+        <Link href="/restaurants" className="mt-2 inline-block font-semibold text-accent hover:underline">Find something to eat</Link>
       </div>
     );
   }
@@ -40,10 +40,10 @@ async function OrderList() {
         const count = o.order_items.reduce((s, i) => s + i.quantity, 0);
         return (
           <li key={o.id}>
-            <Link href={`/orders/${o.id}`} className="flex items-center gap-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-ink-100 transition hover:ring-plum-300 dark:bg-ink-800 dark:ring-ink-700">
+            <Link href={`/orders/${o.id}`} className="flex items-center gap-4 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-line transition hover:ring-plum-300">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{o.restaurants?.name}</p>
-                <p className="text-sm text-ink-500">
+                <p className="text-sm text-fg-subtle">
                   {dateFmt.format(new Date(o.created_at))} · {count} item{count === 1 ? "" : "s"}
                 </p>
               </div>
@@ -60,7 +60,7 @@ async function OrderList() {
 function ListSkeleton() {
   return (
     <div className="flex flex-col gap-3">
-      {[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-3xl bg-ink-100 dark:bg-ink-800" />)}
+      {[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-3xl bg-fill" />)}
     </div>
   );
 }

@@ -6,7 +6,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { confirmPayment } from "@/features/orders/confirm-payment";
 import { LiveOrderUpdates } from "@/features/orders/components/live-order-updates";
-import { PendingPaymentActions } from "@/features/orders/components/order-actions";
+import { CookingLoader, CookingScreen } from "@/components/ui/cooking-loader";
+import { AwaitingPayment, PendingPaymentActions } from "@/features/orders/components/order-actions";
 import { StatusBadge } from "@/features/orders/components/status-badge";
 import { getMyOrder, STATUS_LABEL, type OrderDetail, type OrderStatus } from "@/features/orders/data";
 import { requireUser } from "@/lib/auth";
@@ -15,20 +16,23 @@ import { isPaystackConfigured } from "@/lib/paystack";
 
 export const metadata: Metadata = { title: "Order" };
 
-export default function OrderPage({ params }: PageProps<"/orders/[id]">) {
+export default function OrderPage({ params, searchParams }: PageProps<"/orders/[id]">) {
   return (
     <main className="mx-auto w-full max-w-3xl px-5 py-10">
-      <Link href="/orders" className="text-sm font-semibold text-plum-500 hover:underline">← All orders</Link>
-      <Suspense fallback={<div className="mt-6 h-[480px] animate-pulse rounded-3xl bg-ink-100 dark:bg-ink-800" />}>
-        <Order params={params} />
+      <Link href="/orders" className="text-sm font-semibold text-accent hover:underline">← All orders</Link>
+      <Suspense fallback={<CookingScreen label="Fetching your order…" />}>
+        <Order params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Order({ params }: { params: PageProps<"/orders/[id]">["params"] }) {
+async function Order({ params, searchParams }: Pick<PageProps<"/orders/[id]">, "params" | "searchParams">) {
   await requireUser();
   const { id } = await params;
+  // Paystack sends people back with ?reference= (and ?trxref=) after checkout.
+  const sp = await searchParams;
+  const returning = Boolean(sp.reference || sp.trxref);
   let order = await getMyOrder(id);
   if (!order) notFound();
 
@@ -42,14 +46,14 @@ async function Order({ params }: { params: PageProps<"/orders/[id]">["params"] }
     }
   }
 
-  return <OrderView order={order} />;
+  return <OrderView order={order} returning={returning} />;
 }
 
 const STEPS: OrderStatus[] = ["paid", "preparing", "ready", "completed"];
 const timeFmt = new Intl.DateTimeFormat("en-NG", { timeStyle: "short" });
 const dateFmt = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" });
 
-function OrderView({ order }: { order: OrderDetail }) {
+function OrderView({ order, returning }: { order: OrderDetail; returning: boolean }) {
   const currency = order.currency;
   const reached = new Map(order.order_events.map((e) => [e.status, e.created_at]));
   const current = STEPS.indexOf(order.status);
@@ -59,24 +63,35 @@ function OrderView({ order }: { order: OrderDetail }) {
     <div className="mt-6 flex flex-col gap-6">
       {live && <LiveOrderUpdates orderId={order.id} />}
 
-      <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-ink-100 dark:bg-ink-800 dark:ring-ink-700">
+      <section className="rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-sm text-ink-500">{order.restaurants?.name} · {dateFmt.format(new Date(order.created_at))}</p>
+            <p className="text-sm text-fg-subtle">{order.restaurants?.name} · {dateFmt.format(new Date(order.created_at))}</p>
             <h1 className="font-display text-2xl font-bold">{STATUS_LABEL[order.status]}</h1>
           </div>
           <StatusBadge status={order.status} />
         </div>
 
-        {order.status === "pending_payment" && (
-          <div className="mt-6 flex flex-col gap-3">
-            <p className="text-ink-600 dark:text-ink-300">We haven&apos;t received payment for this order yet.</p>
-            <PendingPaymentActions orderId={order.id} paymentUrl={order.payment_url} />
-          </div>
+        {order.status === "pending_payment" &&
+          (returning ? (
+            <AwaitingPayment orderId={order.id} hasPaymentLink={Boolean(order.payment_url)} />
+          ) : (
+            <div className="mt-6 flex flex-col gap-3">
+              <p className="text-fg-muted">We haven&apos;t received payment for this order yet.</p>
+              <PendingPaymentActions orderId={order.id} hasPaymentLink={Boolean(order.payment_url)} />
+            </div>
+          ))}
+
+        {(order.status === "paid" || order.status === "preparing") && (
+          <CookingLoader
+            size={170}
+            className="mt-4"
+            label={order.status === "paid" ? "Sent to the kitchen. They'll start any moment…" : "The kitchen is cooking your order…"}
+          />
         )}
 
         {order.status === "payment_failed" && (
-          <p className="mt-6 text-ink-600 dark:text-ink-300">
+          <p className="mt-6 text-fg-muted">
             The payment didn&apos;t go through and you weren&apos;t charged. Add the items to your cart again to retry.
           </p>
         )}
@@ -88,9 +103,9 @@ function OrderView({ order }: { order: OrderDetail }) {
               const at = reached.get(s);
               return (
                 <li key={s} className="flex flex-col gap-2">
-                  <span className={clsx("h-2 rounded-full transition-colors", done ? "bg-gradient-to-r from-brand-400 to-brand-500" : "bg-ink-100 dark:bg-ink-700")} />
-                  <span className={clsx("text-sm font-semibold", done ? "text-ink-900 dark:text-white" : "text-ink-400")}>{STATUS_LABEL[s]}</span>
-                  {at && <span className="text-xs text-ink-500">{timeFmt.format(new Date(at))}</span>}
+                  <span className={clsx("h-2 rounded-full transition-colors", done ? "bg-gradient-to-r from-brand-400 to-brand-500" : "bg-fill")} />
+                  <span className={clsx("text-sm font-semibold", done ? "text-fg" : "text-fg-subtle")}>{STATUS_LABEL[s]}</span>
+                  {at && <span className="text-xs text-fg-subtle">{timeFmt.format(new Date(at))}</span>}
                 </li>
               );
             })}
@@ -98,34 +113,34 @@ function OrderView({ order }: { order: OrderDetail }) {
         )}
       </section>
 
-      <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-ink-100 dark:bg-ink-800 dark:ring-ink-700">
+      <section className="rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line">
         <h2 className="mb-2 font-display text-xl font-bold">Items</h2>
-        <ul className="divide-y divide-ink-100 dark:divide-ink-700">
+        <ul className="divide-y divide-line">
           {order.order_items.map((i) => {
             const options = (i.options as { name: string }[] | null) ?? [];
             return (
               <li key={i.id} className="flex items-center gap-4 py-4">
-                <div className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-ink-100">
+                <div className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-fill">
                   {i.image_url && <DishImage src={i.image_url} alt="" fill sizes="56px" className="object-cover" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{i.quantity} × {i.name}</p>
-                  {options.length > 0 && <p className="text-sm text-ink-500">{options.map((o) => o.name).join(", ")}</p>}
+                  {options.length > 0 && <p className="text-sm text-fg-subtle">{options.map((o) => o.name).join(", ")}</p>}
                 </div>
                 <p className="font-semibold tabular-nums">{formatMoney(i.line_total_kobo, currency)}</p>
               </li>
             );
           })}
         </ul>
-        <dl className="mt-4 flex flex-col gap-2 border-t border-ink-100 pt-4 dark:border-ink-700">
+        <dl className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
           <Line label="Subtotal" value={order.subtotal_kobo} currency={currency} />
           {order.discount_kobo > 0 && <Line label="Discount" value={-order.discount_kobo} currency={currency} />}
           <Line label="VAT" value={order.tax_kobo} currency={currency} />
           {order.tip_kobo > 0 && <Line label="Tip" value={order.tip_kobo} currency={currency} />}
           <Line label="Total" value={order.total_kobo} currency={currency} bold />
         </dl>
-        {order.notes && <p className="mt-4 rounded-2xl bg-ink-50 p-4 text-sm dark:bg-ink-900">Note: {order.notes}</p>}
-        <p className="mt-4 text-xs text-ink-400">Reference {order.reference}</p>
+        {order.notes && <p className="mt-4 rounded-2xl bg-fill p-4 text-sm">Note: {order.notes}</p>}
+        <p className="mt-4 text-xs text-fg-subtle">Reference {order.reference}</p>
       </section>
     </div>
   );

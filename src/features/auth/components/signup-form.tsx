@@ -22,7 +22,7 @@ export function SignupForm() {
       <Field label="Password" name="password" type="password" autoComplete="new-password" required
         placeholder="Create a password" hint="At least 8 characters, with a letter and a number" error={e.password} />
       <Button type="submit" pending={pending}>Create account</Button>
-      <p className="text-center text-xs text-ink-500">
+      <p className="text-center text-xs text-fg-subtle">
         By creating an account you agree to our terms and privacy policy.
       </p>
     </form>

@@ -2,6 +2,7 @@
 
 import { clsx } from "clsx";
 import { DishImage } from "@/components/ui/dish-image";
+import { StaggerGrid, StaggerItem } from "@/components/ui/stagger";
 import { useDeferredValue, useMemo, useState } from "react";
 import { cartTotals, useCart } from "@/features/cart/store";
 import { CartDrawer } from "@/features/cart/components/cart-drawer";
@@ -43,12 +44,12 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
       "shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition",
       active
         ? "bg-plum-500 text-white shadow-sm"
-        : "bg-white text-ink-600 ring-1 ring-ink-100 hover:ring-plum-300 dark:bg-ink-800 dark:text-ink-200 dark:ring-ink-700",
+        : "bg-surface text-fg-muted ring-1 ring-line hover:ring-plum-300",
     );
 
   return (
     <>
-      <div className="sticky top-16 z-20 -mx-5 flex flex-col gap-3 bg-ink-50/90 px-5 py-3 backdrop-blur-lg dark:bg-ink-900/90">
+      <div className="sticky top-16 z-20 -mx-5 flex flex-col gap-3 bg-canvas/90 px-5 py-3 backdrop-blur-lg">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div role="tablist" aria-label="Categories" className="flex gap-2 overflow-x-auto">
             {[{ id: "all", name: "All" }, ...categories].map((cat) => (
@@ -64,7 +65,7 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search dishes…"
-              className="h-11 w-full rounded-full bg-white px-5 ring-1 ring-ink-100 outline-none placeholder:text-ink-400 focus:ring-2 focus:ring-plum-300 dark:bg-ink-800 dark:ring-ink-700"
+              className="h-11 w-full rounded-full bg-surface px-5 ring-1 ring-line outline-none placeholder:text-fg-subtle focus:ring-2 focus:ring-plum-300"
             />
           </label>
         </div>
@@ -80,15 +81,15 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
       </div>
 
       {visible.length === 0 ? (
-        <p className="py-20 text-center text-ink-500">No dishes match. Try a different search or filter.</p>
+        <p className="py-20 text-center text-fg-subtle">No dishes match. Try a different search or filter.</p>
       ) : (
-        <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerGrid as="ul" replayKey={`${category}|${tag}|${deferredQuery}`} className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((item) => (
-            <li key={item.id}>
+            <StaggerItem as="li" key={item.id}>
               <DishCard item={item} currency={restaurant.currency} onOpen={() => setSelected(item)} />
-            </li>
+            </StaggerItem>
           ))}
-        </ul>
+        </StaggerGrid>
       )}
 
       <DishSheet
@@ -103,7 +104,7 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="flex h-14 w-full items-center justify-between gap-6 rounded-2xl bg-ink-900 px-5 font-semibold text-white shadow-2xl transition hover:bg-ink-800 sm:w-96 dark:bg-white dark:text-ink-900"
+            className="flex h-14 w-full items-center justify-between gap-6 rounded-2xl bg-fg px-5 font-semibold text-surface shadow-2xl transition hover:opacity-90 sm:w-96"
           >
             <span className="grid size-8 place-items-center rounded-full bg-brand-500 text-sm text-white">{totals.count}</span>
             <span>View cart</span>
@@ -122,9 +123,9 @@ function DishCard({ item, currency, onOpen }: { item: MenuItem; currency: string
       type="button"
       onClick={onOpen}
       disabled={!item.isAvailable}
-      className="group flex h-full w-full flex-col overflow-hidden rounded-3xl bg-white text-left shadow-sm ring-1 ring-ink-100 transition hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-60 dark:bg-ink-800 dark:ring-ink-700"
+      className="group flex h-full w-full flex-col overflow-hidden rounded-3xl bg-surface text-left shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-60"
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-ink-100">
+      <div className="skeleton relative aspect-[4/3] w-full overflow-hidden">
         {item.imageUrl && (
           <DishImage src={item.imageUrl} alt={item.name} fill sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
             className="object-cover transition duration-500 group-hover:scale-105" />
@@ -135,13 +136,13 @@ function DishCard({ item, currency, onOpen }: { item: MenuItem; currency: string
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="font-semibold text-ink-900 dark:text-white">{item.name}</h3>
-          <span className="shrink-0 font-bold text-plum-500 tabular-nums dark:text-plum-100">{formatMoney(item.priceKobo, currency)}</span>
+          <h3 className="font-semibold text-fg">{item.name}</h3>
+          <span className="shrink-0 font-bold text-accent tabular-nums">{formatMoney(item.priceKobo, currency)}</span>
         </div>
-        {item.description && <p className="line-clamp-2 text-sm text-ink-500">{item.description}</p>}
-        <p className="mt-auto flex items-center gap-1 text-sm text-ink-500">
+        {item.description && <p className="line-clamp-2 text-sm text-fg-subtle">{item.description}</p>}
+        <p className="mt-auto flex items-center gap-1 text-sm text-fg-subtle">
           <span className="text-brand-400" aria-hidden>★</span>
-          <span className="font-semibold text-ink-700 dark:text-ink-200">{item.rating.toFixed(1)}</span>
+          <span className="font-semibold text-fg-muted">{item.rating.toFixed(1)}</span>
           <span>({item.reviewCount})</span>
         </p>
       </div>

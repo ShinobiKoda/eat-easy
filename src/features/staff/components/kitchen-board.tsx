@@ -59,12 +59,12 @@ export function KitchenBoard({ orders }: { orders: KitchenOrder[] }) {
         {[["all", "All restaurants"] as const, ...restaurants].map(([id, name]) => (
           <button key={id} onClick={() => setRestaurantId(id)} aria-pressed={restaurantId === id}
             className={clsx("rounded-full px-4 py-2 text-sm font-semibold transition",
-              restaurantId === id ? "bg-plum-500 text-white" : "bg-white text-ink-600 ring-1 ring-ink-100 dark:bg-ink-800 dark:text-ink-200 dark:ring-ink-700")}>
+              restaurantId === id ? "bg-plum-500 text-white" : "bg-surface text-fg-muted ring-1 ring-line")}>
             {name}
           </button>
         ))}
         <button onClick={() => setSoundOn((s) => !s)} aria-pressed={soundOn}
-          className="ml-auto rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink-700 ring-1 ring-ink-100 dark:bg-ink-800 dark:text-ink-200 dark:ring-ink-700">
+          className="ml-auto rounded-full bg-surface px-4 py-2 text-sm font-semibold text-fg-muted ring-1 ring-line">
           {soundOn ? "🔔 Sound on" : "🔕 Sound off"}
         </button>
       </div>
@@ -73,12 +73,12 @@ export function KitchenBoard({ orders }: { orders: KitchenOrder[] }) {
         {COLUMNS.map((col) => {
           const list = visible.filter((o) => o.status === col.status);
           return (
-            <section key={col.status} aria-label={col.title} className={clsx("flex flex-col gap-3 rounded-3xl border-t-4 bg-ink-100/60 p-4 dark:bg-ink-800/60", col.tone)}>
+            <section key={col.status} aria-label={col.title} className={clsx("flex flex-col gap-3 rounded-3xl border-t-4 bg-fill/60 p-4", col.tone)}>
               <h2 className="flex items-center justify-between px-1 font-display text-lg font-bold">
                 {col.title}
-                <span className="rounded-full bg-white px-2.5 text-sm dark:bg-ink-900">{list.length}</span>
+                <span className="rounded-full bg-surface px-2.5 text-sm">{list.length}</span>
               </h2>
-              {list.length === 0 && <p className="px-1 py-8 text-center text-sm text-ink-400">Nothing here</p>}
+              {list.length === 0 && <p className="px-1 py-8 text-center text-sm text-fg-subtle">Nothing here</p>}
               {list.map((o) => (
                 <OrderTicket key={o.id} order={o} now={now} next={col.next} action={col.action} />
               ))}
@@ -97,13 +97,13 @@ function OrderTicket({ order, now, next, action }: { order: KitchenOrder; now: n
   const late = order.status !== "ready" && minutes >= 20;
 
   return (
-    <article className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-ink-900">
+    <article className="flex flex-col gap-3 rounded-2xl bg-surface p-4 shadow-sm">
       <header className="flex items-start justify-between gap-2">
         <div>
           <p className="font-bold">#{order.reference.slice(-6)}</p>
-          <p className="text-sm text-ink-500">{order.customer} · {order.restaurant?.name}</p>
+          <p className="text-sm text-fg-subtle">{order.customer} · {order.restaurant?.name}</p>
         </div>
-        <span className={clsx("rounded-full px-2.5 py-1 text-xs font-bold tabular-nums", late ? "bg-red-100 text-red-700" : "bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300")}>
+        <span className={clsx("rounded-full px-2.5 py-1 text-xs font-bold tabular-nums", late ? "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300" : "bg-fill text-fg-muted")}>
           {minutes}m
         </span>
       </header>
@@ -111,7 +111,7 @@ function OrderTicket({ order, now, next, action }: { order: KitchenOrder; now: n
         {order.items.map((i) => (
           <li key={i.id}>
             <span className="font-bold">{i.quantity}×</span> {i.name}
-            {i.options.length > 0 && <span className="block pl-5 text-ink-500">+ {i.options.join(", ")}</span>}
+            {i.options.length > 0 && <span className="block pl-5 text-fg-subtle">+ {i.options.join(", ")}</span>}
           </li>
         ))}
       </ul>

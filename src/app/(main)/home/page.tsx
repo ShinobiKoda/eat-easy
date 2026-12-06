@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeletons";
+import { StaggerGrid, StaggerItem } from "@/components/ui/stagger";
 import { RestaurantCard } from "@/features/catalog/components/restaurant-card";
 import { getRestaurants } from "@/features/catalog/data";
 import { StatusBadge } from "@/features/orders/components/status-badge";
@@ -13,14 +15,18 @@ export default async function HomePage() {
   const restaurants = await getRestaurants();
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 py-10">
-      <Suspense fallback={<div className="h-24 animate-pulse rounded-3xl bg-ink-100 dark:bg-ink-800" />}>
+      <Suspense fallback={<Skeleton className="h-10 w-56 rounded-xl" />}>
         <Welcome />
       </Suspense>
       <section>
-        <h2 className="mb-5 font-display text-2xl font-bold text-ink-900 dark:text-white">Where are we eating?</h2>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {restaurants.map((r) => <RestaurantCard key={r.id} restaurant={r} />)}
-        </div>
+        <h2 className="mb-5 font-display text-2xl font-bold text-fg">Where are we eating?</h2>
+        <StaggerGrid className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {restaurants.map((r) => (
+            <StaggerItem key={r.id}>
+              <RestaurantCard restaurant={r} />
+            </StaggerItem>
+          ))}
+        </StaggerGrid>
       </section>
     </main>
   );
@@ -33,7 +39,7 @@ async function Welcome() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="font-display text-3xl font-bold tracking-tight text-ink-900 dark:text-white">Hi {name} 👋</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight text-fg">Hi {name} 👋</h1>
       {active.map((o) => (
         <Link key={o.id} href={`/orders/${o.id}`} className="flex items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-plum-500 to-plum-700 p-5 text-white shadow-lg">
           <div>

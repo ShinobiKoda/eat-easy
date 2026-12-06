@@ -1,31 +1,91 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { CookingLoader } from "@/components/ui/cooking-loader";
 import { FormMessage } from "@/components/ui/field";
-import { cancelOrder } from "../actions";
+import { cancelOrder, checkPayment, resumePayment } from "../actions";
 
-export function PendingPaymentActions({ orderId, paymentUrl }: { orderId: string; paymentUrl: string | null }) {
-  const [pending, start] = useTransition();
+export function PendingPaymentActions({ orderId, hasPaymentLink }: { orderId: string; hasPaymentLink: boolean }) {
+  const router = useRouter();
+  const [paying, startPay] = useTransition();
+  const [cancelling, startCancel] = useTransition();
   const [error, setError] = useState<string>();
 
   return (
     <div className="flex flex-col gap-3">
       <FormMessage>{error}</FormMessage>
       <div className="flex flex-wrap gap-3">
-        {paymentUrl && (
-          <a href={paymentUrl} className="inline-flex h-12 items-center rounded-xl bg-gradient-to-r from-brand-400 to-brand-500 px-6 font-semibold text-white shadow-sm hover:brightness-105">
+        {hasPaymentLink && (
+          <Button
+            pending={paying}
+            onClick={() =>
+              startPay(async () => {
+                setError(undefined);
+                const res = await resumePayment(orderId);
+                if (res.url) window.location.assign(res.url);
+                else if (res.error) setError(res.error);
+                else router.refresh();
+              })
+            }
+          >
             Complete payment
-          </a>
+          </Button>
         )}
-        <Button
-          variant="secondary"
-          pending={pending}
-          onClick={() => start(async () => setError((await cancelOrder(orderId)).error))}
-        >
+        <Button variant="secondary" pending={cancelling} onClick={() => startCancel(async () => setError((await cancelOrder(orderId)).error))}>
           Cancel order
         </Button>
       </div>
     </div>
+  );
+}
+
+const POLL_MS = 3000;
+const MAX_TRIES = 20; // about a minute
+
+/**
+ * Shown when the customer lands back here from Paystack and the order isn't marked paid
+ * yet: keeps asking Paystack for a minute instead of offering a dead checkout link.
+ */
+export function AwaitingPayment({ orderId, hasPaymentLink }: { orderId: string; hasPaymentLink: boolean }) {
+  const router = useRouter();
+  const [gaveUp, setGaveUp] = useState(false);
+
+  useEffect(() => {
+    let tries = 0;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      if (stopped) return;
+      const { status } = await checkPayment(orderId).catch(() => ({ status: "pending_payment" as const }));
+      if (stopped) return;
+      if (status !== "pending_payment") return router.refresh();
+      if (++tries >= MAX_TRIES) return setGaveUp(true);
+      timer = setTimeout(tick, POLL_MS);
+    };
+    timer = setTimeout(tick, 600);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [orderId, router]);
+
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {gaveUp ? (
+        <motion.div key="actions" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-6 flex flex-col gap-3">
+          <p className="text-fg-muted">
+            Paystack hasn&apos;t confirmed this payment yet. If you paid, this page updates by itself once it does.
+          </p>
+          <PendingPaymentActions orderId={orderId} hasPaymentLink={hasPaymentLink} />
+        </motion.div>
+      ) : (
+        <motion.div key="waiting" exit={{ opacity: 0 }} className="mt-4">
+          <CookingLoader size={180} label="Confirming your payment…" />
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

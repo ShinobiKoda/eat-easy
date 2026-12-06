@@ -48,14 +48,14 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
           <label>
             <span className="sr-only">Search by reference</span>
             <input name="q" defaultValue={q} placeholder="Search reference…"
-              className="h-10 w-56 rounded-full bg-white px-4 text-sm ring-1 ring-ink-100 outline-none focus:ring-2 focus:ring-plum-300 dark:bg-ink-800 dark:ring-ink-700" />
+              className="h-10 w-56 rounded-full bg-surface px-4 text-sm ring-1 ring-line outline-none focus:ring-2 focus:ring-plum-300" />
           </label>
         </form>
       </div>
 
       <div className={clsx(card, "overflow-x-auto p-0")}>
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-ink-100 text-ink-500 dark:border-ink-700">
+          <thead className="border-b border-line text-fg-subtle">
             <tr>
               <th className="px-6 py-3 font-semibold">Order</th>
               <th className="px-6 py-3 font-semibold">Customer</th>
@@ -65,16 +65,16 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
               <th className="px-6 py-3 text-right font-semibold">Total</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-ink-100 dark:divide-ink-700">
+          <tbody className="divide-y divide-line">
             {orders.length === 0 && (
-              <tr><td colSpan={6} className="px-6 py-12 text-center text-ink-400">No orders found</td></tr>
+              <tr><td colSpan={6} className="px-6 py-12 text-center text-fg-subtle">No orders found</td></tr>
             )}
             {orders.map((o) => (
-              <tr key={o.id} className="hover:bg-ink-50 dark:hover:bg-ink-700/40">
-                <td className="px-6 py-3 font-mono text-xs"><Link href={`/orders/${o.id}`} className="font-semibold text-plum-500 hover:underline">{o.reference}</Link></td>
-                <td className="px-6 py-3"><span className="block font-semibold">{o.profiles?.full_name ?? "—"}</span><span className="text-ink-500">{o.profiles?.email}</span></td>
+              <tr key={o.id} className="hover:bg-hover">
+                <td className="px-6 py-3 font-mono text-xs"><Link href={`/orders/${o.id}`} className="font-semibold text-accent hover:underline">{o.reference}</Link></td>
+                <td className="px-6 py-3"><span className="block font-semibold">{o.profiles?.full_name ?? "—"}</span><span className="text-fg-subtle">{o.profiles?.email}</span></td>
                 <td className="px-6 py-3">{o.restaurants?.name}</td>
-                <td className="px-6 py-3 whitespace-nowrap text-ink-500">{dateFmt.format(new Date(o.created_at))}</td>
+                <td className="px-6 py-3 whitespace-nowrap text-fg-subtle">{dateFmt.format(new Date(o.created_at))}</td>
                 <td className="px-6 py-3"><StatusBadge status={o.status} /></td>
                 <td className="px-6 py-3 text-right font-semibold tabular-nums">{formatMoney(o.total_kobo, o.currency)}</td>
               </tr>
@@ -83,12 +83,12 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
         </table>
       </div>
 
-      <div className="flex items-center justify-between text-sm text-ink-500">
+      <div className="flex items-center justify-between text-sm text-fg-subtle">
         <span>{total.toLocaleString()} order{total === 1 ? "" : "s"}</span>
         <div className="flex items-center gap-2">
-          {page > 1 && <Link href={href({ page: page - 1 })} className="rounded-full px-4 py-2 font-semibold ring-1 ring-ink-200 hover:bg-white dark:ring-ink-700 dark:hover:bg-ink-800">← Prev</Link>}
+          {page > 1 && <Link href={href({ page: page - 1 })} className="rounded-full px-4 py-2 font-semibold ring-1 ring-line-strong hover:bg-hover">← Prev</Link>}
           <span>Page {page} of {pages}</span>
-          {page < pages && <Link href={href({ page: page + 1 })} className="rounded-full px-4 py-2 font-semibold ring-1 ring-ink-200 hover:bg-white dark:ring-ink-700 dark:hover:bg-ink-800">Next →</Link>}
+          {page < pages && <Link href={href({ page: page + 1 })} className="rounded-full px-4 py-2 font-semibold ring-1 ring-line-strong hover:bg-hover">Next →</Link>}
         </div>
       </div>
     </div>
@@ -97,5 +97,5 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
 
 function chip(active: boolean) {
   return clsx("rounded-full px-3 py-1.5 text-sm font-semibold transition",
-    active ? "bg-plum-500 text-white" : "bg-white text-ink-600 ring-1 ring-ink-100 hover:ring-plum-300 dark:bg-ink-800 dark:text-ink-200 dark:ring-ink-700");
+    active ? "bg-plum-500 text-white" : "bg-surface text-fg-muted ring-1 ring-line hover:ring-plum-300");
 }

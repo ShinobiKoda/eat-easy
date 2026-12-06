@@ -44,7 +44,7 @@ export function Sheet({
     >
       <div
         className={clsx(
-          "flex flex-col overflow-hidden bg-white text-ink-800 shadow-2xl dark:bg-ink-900 dark:text-ink-50",
+          "flex flex-col overflow-hidden bg-surface text-fg shadow-2xl",
           side === "right" ? "h-full" : "max-h-[92dvh] rounded-t-3xl sm:max-h-[85dvh] sm:rounded-3xl",
         )}
       >
@@ -60,7 +60,7 @@ export function SheetClose({ onClick, label = "Close" }: { onClick: () => void; 
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="grid size-10 place-items-center rounded-full bg-white/90 text-ink-700 shadow-sm transition hover:bg-white dark:bg-ink-800 dark:text-ink-100 dark:hover:bg-ink-700"
+      className="grid size-10 place-items-center rounded-full bg-surface/90 text-fg shadow-sm transition hover:bg-hover"
     >
       <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />

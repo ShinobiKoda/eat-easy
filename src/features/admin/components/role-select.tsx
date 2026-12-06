@@ -25,7 +25,7 @@ export function RoleSelect({ userId, role, disabled, label }: { userId: string; 
               if (res.error) setError(res.error);
             });
           }}
-          className="h-9 rounded-xl bg-white px-3 text-sm font-semibold ring-1 ring-ink-200 disabled:opacity-60 dark:bg-ink-900 dark:ring-ink-700"
+          className="h-9 rounded-xl bg-surface px-3 text-sm font-semibold ring-1 ring-line-strong disabled:opacity-60"
         >
           <option value="customer">Customer</option>
           <option value="staff">Staff</option>

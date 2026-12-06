@@ -4,7 +4,9 @@ import type { Json } from "@/lib/supabase/database.types";
 import { createAdminClient } from "@/lib/supabase/server";
 import { verifyTransaction } from "@/lib/paystack";
 
-const FAILED = new Set(["failed", "abandoned", "reversed"]);
+// "abandoned" is not here on purpose: Paystack reports a started-but-unfinished checkout
+// as abandoned, and the customer can still complete it, so the order stays pending.
+const FAILED = new Set(["failed", "reversed"]);
 
 /**
  * Reconciles an order with Paystack. Safe to call repeatedly and from anywhere

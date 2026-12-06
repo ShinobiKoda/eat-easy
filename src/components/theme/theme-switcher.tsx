@@ -35,16 +35,16 @@ const OPTIONS: { value: Theme; label: string; icon: React.ReactNode }[] = [
 ];
 
 // The theme lives on <html data-theme>, set by the head script; watch it so every switcher agrees.
-function subscribe(onChange: () => void) {
+export function subscribeTheme(onChange: () => void) {
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   return () => observer.disconnect();
 }
-const getTheme = () => (document.documentElement.dataset.theme as Theme | undefined) ?? "system";
+export const getTheme = () => (document.documentElement.dataset.theme as Theme | undefined) ?? "system";
 
 /** Three-way System / Light / Dark switch. */
 export function ThemeSwitcher({ className }: { className?: string }) {
-  const theme = useSyncExternalStore(subscribe, getTheme, () => "system" as Theme);
+  const theme = useSyncExternalStore(subscribeTheme, getTheme, () => "system" as Theme);
 
   return (
     <div role="radiogroup" aria-label="Colour theme" className={clsx("inline-flex gap-1 rounded-full bg-white/5 p-1 ring-1 ring-white/10", className)}>

@@ -16,7 +16,7 @@ const LINKS = [
 export function AdminNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Admin" className="flex gap-1 overflow-x-auto border-b border-ink-100 dark:border-ink-800">
+    <nav aria-label="Admin" className="flex gap-1 overflow-x-auto border-b border-line">
       {LINKS.map((l) => {
         const active = l.href === "/admin" ? pathname === "/admin" : pathname.startsWith(l.href);
         return (
@@ -26,7 +26,7 @@ export function AdminNav() {
             aria-current={active ? "page" : undefined}
             className={clsx(
               "-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-semibold transition",
-              active ? "border-plum-500 text-plum-500 dark:text-plum-100" : "border-transparent text-ink-500 hover:text-ink-800 dark:hover:text-white",
+              active ? "border-plum-500 text-accent" : "border-transparent text-fg-subtle hover:text-fg",
             )}
           >
             {l.label}

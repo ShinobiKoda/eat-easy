@@ -1,9 +1,9 @@
 import { clsx } from "clsx";
 
-export const card = "rounded-3xl bg-white p-6 shadow-sm ring-1 ring-ink-100 dark:bg-ink-800 dark:ring-ink-700";
+export const card = "rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line";
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={clsx("animate-pulse rounded-3xl bg-ink-100 dark:bg-ink-800", className)} />;
+  return <div className={clsx("animate-pulse rounded-3xl bg-fill", className)} />;
 }
 
 export function Delta({ current, previous }: { current: number; previous: number }) {

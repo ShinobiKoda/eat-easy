@@ -19,7 +19,7 @@ export function Field({
 
   return (
     <div className={clsx("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-sm font-semibold text-ink-700 dark:text-ink-200">
+      <label htmlFor={id} className="text-sm font-semibold text-fg-muted">
         {label}
       </label>
       <div className="relative">
@@ -30,10 +30,10 @@ export function Field({
           aria-describedby={describedBy}
           {...props}
           className={clsx(
-            "h-12 w-full rounded-xl border bg-white px-4 text-ink-800 outline-none transition placeholder:text-ink-400",
+            "h-12 w-full rounded-xl border bg-surface px-4 text-fg outline-none transition placeholder:text-fg-subtle",
             "focus:border-plum-500 focus:ring-2 focus:ring-plum-100",
-            "dark:bg-ink-800 dark:text-ink-50 dark:focus:ring-plum-700",
-            message ? "border-red-400" : "border-ink-200 dark:border-ink-700",
+            "dark:focus:ring-plum-700",
+            message ? "border-red-400" : "border-line-strong",
             isPassword && "pr-12",
           )}
         />
@@ -44,7 +44,7 @@ export function Field({
             aria-label={visible ? "Hide password" : "Show password"}
             aria-pressed={visible}
             aria-controls={id}
-            className="absolute inset-y-0 right-1 my-auto grid size-10 place-items-center rounded-lg text-ink-400 transition hover:text-ink-700 focus-visible:outline-2 focus-visible:outline-plum-500 dark:hover:text-ink-100"
+            className="absolute inset-y-0 right-1 my-auto grid size-10 place-items-center rounded-lg text-fg-subtle transition hover:text-fg focus-visible:outline-2 focus-visible:outline-plum-500"
           >
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
@@ -59,7 +59,7 @@ export function Field({
           {message}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-sm text-ink-500">
+        <p id={`${id}-hint`} className="text-sm text-fg-subtle">
           {hint}
         </p>
       ) : null}
