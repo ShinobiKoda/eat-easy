@@ -1,0 +1,14 @@
+<!doctype html>
+<html>
+  <body style="margin:0;padding:32px 16px;background:#f6f6f9;font-family:Segoe UI,Arial,sans-serif;color:#32324d">
+    <table role="presentation" width="100%" style="max-width:480px;margin:0 auto;background:#fff;border-radius:16px">
+      <tr><td style="background:#615793;border-radius:16px 16px 0 0;padding:28px;text-align:center;color:#fff;font-size:22px;font-weight:700">Eat Easy</td></tr>
+      <tr><td style="padding:32px">
+        <p style="margin:0 0 16px">Welcome! Use this code to confirm your email:</p>
+        <p style="margin:0 0 24px;padding:20px;background:#fff2ea;border-radius:12px;text-align:center;font:800 32px/1 'Courier New',monospace;letter-spacing:10px">{{ .Token }}</p>
+        <p style="margin:0 0 24px">Or <a href="{{ .ConfirmationURL }}" style="color:#615793;font-weight:600">confirm with one click</a>.</p>
+        <p style="margin:0;color:#8e8ea9;font-size:13px">The code expires in 15 minutes. If you didn't sign up, ignore this email.</p>
+      </td></tr>
+    </table>
+  </body>
+</html>

@@ -1,129 +1,56 @@
 # Eat Easy
 
-Eat Easy is a modern web application built with **React (Vite)** and **TypeScript** that helps users discover and recommend dishes and nearby locations. It features a robust authentication system using **Supabase** and a custom **Express.js** backend for handling secure OTP verification via **Resend**.
+Food ordering app: browse restaurants, get AI-picked dishes for your mood and budget, pay with Paystack, track orders live, earn weekly rewards.
 
-## Table of Contents
+> **Rebuild in progress.** This branch moves the app from a Vite SPA to Next.js + a migration-managed Supabase backend. The old app lives in [`legacy/`](legacy) for reference while features are ported. See [`docs/AUDIT.md`](docs/AUDIT.md) for why.
 
-- [Features](#features)
-- [Prerequisites](#prerequisites)
-- [Environment Setup](#environment-setup)
-- [Installation](#installation)
-- [Development](#development)
-- [Production Build](#production-build)
-- [Project Structure](#project-structure)
-- [Contributing](#contributing)
+## Stack
 
-## Features
+- **Next.js 16** (App Router, Server Actions, Cache Components), React 19, TypeScript, Tailwind CSS 4
+- **Supabase**: Postgres + Auth + Storage + Realtime. Schema lives in `supabase/migrations`, never edited in the dashboard
+- **Paystack** for payments (NGN, amounts stored as integer kobo)
+- **Gemini** for recommendations (server-side only)
 
-- **Personalized Recommendations**: Discover dishes based on preferences.
-- **Secure Authentication**: Custom 4-digit OTP email verification flow using Resend and Supabase Admin API.
-- **Responsive Design**: Optimized for both desktop and mobile experiences.
-- **Theme Support**: seamless Dark/Light mode toggling.
-- **Smooth Animations**: Integrated `framer-motion` for engaging UI interactions.
-- **Location Services**: Interactive components for finding nearby places.
+## Getting started
 
-## Prerequisites
+Prerequisites: Node 20+, Docker (for the local Supabase stack).
 
-Ensure you have the following installed:
-
-- [Node.js](https://nodejs.org/) (v16+ recommended)
-- [npm](https://www.npmjs.com/) or [yarn](https://yarnpkg.com/)
-
-## Environment Setup
-
-Create a `.env` file in the root directory of the project. You will need credentials from **Supabase** and **Resend**.
-
-```env
-# Supabase Configuration (Client-side)
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-
-# Supabase Configuration (Server-side)
-# Required for the backend to create verified users directly
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
-
-# Resend Configuration (Email Service)
-RESEND_API_KEY=re_123456789...
-
-# Backend Server Configuration
-SERVER_PORT=5174
+```bash
+npm install
+npx supabase start          # local Postgres/Auth/Studio; applies migrations + seed
+cp .env.example .env.local  # paste the URL + publishable key printed by `supabase start`
+npm run db:types            # generate TypeScript types from the local schema
+npm run dev
 ```
 
-> **Warning**: Never commit your `.env` file to version control.
+- App: http://localhost:3000
+- Supabase Studio: http://127.0.0.1:54323
+- Local email inbox (verification codes, reset links): http://127.0.0.1:54324
 
-## Installation
+## Database workflow
 
-1.  **Clone the repository:**
+| Task | Command |
+| --- | --- |
+| Create a migration | `npx supabase migration new <name>` then write SQL in the new file |
+| Rebuild local DB from migrations + seed | `npm run db:reset` |
+| Run database tests (pgTAP) | `npm run db:test` |
+| Regenerate TS types | `npm run db:types` |
+| Deploy migrations to the hosted project | `npx supabase link --project-ref <ref>` once, then `npx supabase db push` |
 
-    ```bash
-    git clone https://github.com/ShinobiKoda/eat-easy.git
-    cd eat-easy
-    ```
+Rules: the browser never writes orders, payments or coupons. Orders are created by the `place_order` function (prices computed in the database), marked paid only by the server after verifying with Paystack (`mark_order_paid`), and every table has row-level security.
 
-2.  **Install dependencies:**
-    ```bash
-    npm install
-    ```
+### Making yourself an admin
 
-## Development
+```sql
+update public.profiles set role = 'admin' where email = 'you@example.com';
+```
 
-To run the application locally, you need to start both the **backend server** and the **frontend client**.
+## Hosted Supabase project setup
 
-1.  **Start the Backend Server:**
-    Open a terminal and run:
-
-    ```bash
-    npm run server
-    ```
-
-    _This runs the Express server on port 5174 (or as defined in `.env`)._
-
-2.  **Start the Frontend Client:**
-    Open a **second terminal** and run:
-
-    ```bash
-    npm run dev
-    ```
-
-    _This starts the Vite development server, usually on port 5173._
-
-3.  **Access the App:**
-    Open your browser and navigate to `http://localhost:5173`.
-
-## Production Build
-
-To deploy the application, you need to build both the frontend and the backend.
-
-1.  **Build Frontend and Backend:**
-
-    ```bash
-    npm run build         # Builds the frontend to /dist
-    npm run build:server  # Builds the backend to /dist (server)
-    ```
-
-2.  **Start Production Server:**
-    ```bash
-    npm run start:server
-    ```
-    _This starts the compiled Node.js server._
-
-## Project Structure
-
-- **`src/components/`**: Reusable UI components (auth, animations, layout).
-- **`src/pages/`**: Main application pages.
-- **`src/Server.ts`**: Express backend source code.
-- **`src/services/`**: API service layers (UserProfile, etc.).
-- **`src/config/`**: Configuration files (Supabase client).
-
-## Contributing
-
-Contributions are welcome!
-
-1.  Fork the repository.
-2.  Create a feature branch (`git checkout -b feature/amazing-feature`).
-3.  Commit your changes.
-4.  Open a Pull Request.
-
-## License
-
-[MIT](LICENSE)
+1. Create the project, then `npx supabase link` and `npx supabase db push`.
+2. Seed the catalog once (optional): run `supabase/seed.sql` in the SQL editor.
+3. Auth → URL configuration: set Site URL to your domain and add `https://your-domain/**` to redirect URLs.
+4. Auth → Email templates → "Confirm signup": paste `supabase/templates/confirmation.html` (it shows the 6-digit code).
+5. Auth → Providers → Google: add your OAuth client ID/secret.
+6. Configure custom SMTP (e.g. Resend) for production email volume.
+7. Put the project URL, publishable key and secret key in Vercel env vars (see `.env.example`).

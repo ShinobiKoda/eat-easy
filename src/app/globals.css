@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Eat Easy brand tokens (carried over from the legacy app). */
+@theme {
+  --color-brand-50: #fff2ea;
+  --color-brand-400: #ffb01d;
+  --color-brand-500: #ff7b2c;
+  --color-brand-600: #f0661a;
+
+  --color-plum-50: #ebeaf2;
+  --color-plum-100: #c4c0d7;
+  --color-plum-300: #8981ae;
+  --color-plum-500: #615793;
+  --color-plum-700: #4a4a6a;
+
+  --color-ink-50: #f6f6f9;
+  --color-ink-100: #eaeaef;
+  --color-ink-200: #dcdce4;
+  --color-ink-300: #c0c0cf;
+  --color-ink-400: #a5a5ba;
+  --color-ink-500: #8e8ea9;
+  --color-ink-600: #666687;
+  --color-ink-700: #4a4a6a;
+  --color-ink-800: #32324d;
+  --color-ink-900: #212134;
+
+  --font-sans: var(--font-mulish), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-ink-50 text-ink-800 antialiased dark:bg-ink-900 dark:text-ink-50;
+  }
+}
