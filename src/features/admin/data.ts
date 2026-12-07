@@ -1,9 +1,12 @@
 import "server-only";
 
+import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { paginateMeta } from "@/lib/pagination";
 import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
+import type { AdminMenuCategory, AdminMenuItem, AdminMenuStats } from "./menu-types";
+import { ADMIN_MENU_ITEM_SELECT, toAdminMenuItem } from "./menu-utils";
 
 type OrderStatus = Database["public"]["Enums"]["order_status"];
 
@@ -115,21 +118,139 @@ export async function getAdminOrders({ status, q, page }: { status?: OrderStatus
   return { orders: data, total: count ?? 0 };
 }
 
-export async function getAdminMenu(slug?: string) {
+export const ADMIN_MENU_PAGE_SIZE = 15;
+
+export type AdminMenuAvailabilityFilter = "all" | "available" | "sold_out";
+
+export async function getAdminMenu({
+  slug,
+  q,
+  categoryId,
+  availability = "all",
+  page = 1,
+}: {
+  slug?: string;
+  q?: string;
+  categoryId?: string;
+  availability?: AdminMenuAvailabilityFilter;
+  page?: number;
+} = {}): Promise<{
+  restaurants: { id: string; slug: string; name: string; currency: string; is_active: boolean }[];
+  current: { id: string; slug: string; name: string; currency: string; is_active: boolean } | null;
+  categories: AdminMenuCategory[];
+  items: AdminMenuItem[];
+  stats: AdminMenuStats;
+  total: number;
+  page: number;
+  totalPages: number;
+}> {
   await requireRole("admin");
   const supabase = await createClient();
-  const { data: restaurants, error } = await supabase.from("restaurants").select("id, slug, name, currency, is_active").order("name");
-  if (error) throw error;
-  const current = restaurants.find((r) => r.slug === slug) ?? restaurants[0];
-  if (!current) return { restaurants, current: null, items: [] };
-
-  const { data: items, error: itemsError } = await supabase
-    .from("menu_items")
-    .select("id, name, price_kobo, is_available, image_url, menu_categories (name)")
-    .eq("restaurant_id", current.id)
+  const { data: restaurants, error } = await supabase
+    .from("restaurants")
+    .select("id, slug, name, currency, is_active")
     .order("name");
-  if (itemsError) throw itemsError;
-  return { restaurants, current, items };
+  if (error) throw error;
+  const current = restaurants.find((r) => r.slug === slug) ?? restaurants[0] ?? null;
+  if (!current) {
+    return {
+      restaurants,
+      current: null,
+      categories: [],
+      items: [],
+      stats: { totalDishes: 0, availableDishes: 0, soldOutDishes: 0 },
+      total: 0,
+      page: 1,
+      totalPages: 1,
+    };
+  }
+
+  const trimmedQ = q?.trim() ?? "";
+  const safeQ = trimmedQ.replace(/[%_,()]/g, "");
+  const validCategoryUuid = categoryId && z.uuid().safeParse(categoryId).success ? categoryId : null;
+  const uncategorizedOnly = categoryId === "uncategorized";
+
+  const buildItemsQuery = (from: number, to: number) => {
+    let query = supabase
+      .from("menu_items")
+      .select(ADMIN_MENU_ITEM_SELECT, { count: "exact" })
+      .eq("restaurant_id", current.id)
+      .order("name")
+      .range(from, to);
+
+    if (safeQ) {
+      query = query.or(`name.ilike.%${safeQ}%,cuisine.ilike.%${safeQ}%`);
+    }
+    if (uncategorizedOnly) {
+      query = query.is("category_id", null);
+    } else if (validCategoryUuid) {
+      query = query.eq("category_id", validCategoryUuid);
+    }
+    if (availability === "available") {
+      query = query.eq("is_available", true);
+    } else if (availability === "sold_out") {
+      query = query.eq("is_available", false);
+    }
+    return query;
+  };
+
+  const initialFrom = (Math.max(1, page) - 1) * ADMIN_MENU_PAGE_SIZE;
+  const initialTo = initialFrom + ADMIN_MENU_PAGE_SIZE - 1;
+
+  const [catsRes, countsRes, firstItemsRes] = await Promise.all([
+    supabase
+      .from("menu_categories")
+      .select("id, restaurant_id, name, sort_order")
+      .eq("restaurant_id", current.id)
+      .order("sort_order")
+      .order("name"),
+    supabase.from("menu_items").select("category_id, is_available").eq("restaurant_id", current.id),
+    buildItemsQuery(initialFrom, initialTo),
+  ]);
+
+  if (catsRes.error) throw catsRes.error;
+  if (countsRes.error) throw countsRes.error;
+  if (firstItemsRes.error) throw firstItemsRes.error;
+
+  const categoryCounts = new Map<string, number>();
+  let availableDishes = 0;
+  let soldOutDishes = 0;
+  for (const row of countsRes.data) {
+    if (row.is_available) availableDishes++;
+    else soldOutDishes++;
+    if (row.category_id) {
+      categoryCounts.set(row.category_id, (categoryCounts.get(row.category_id) ?? 0) + 1);
+    }
+  }
+
+  const categories: AdminMenuCategory[] = catsRes.data.map((c) => ({
+    ...c,
+    item_count: categoryCounts.get(c.id) ?? 0,
+  }));
+
+  const total = firstItemsRes.count ?? 0;
+  const meta = paginateMeta(total, page, ADMIN_MENU_PAGE_SIZE);
+  let itemRows = firstItemsRes.data;
+  if (total > 0 && meta.page !== Math.max(1, page)) {
+    const clampedRes = await buildItemsQuery(meta.from, meta.to);
+    if (clampedRes.error) throw clampedRes.error;
+    itemRows = clampedRes.data;
+  }
+
+  return {
+    restaurants,
+    current,
+    categories,
+    items: itemRows.map(toAdminMenuItem),
+    stats: {
+      totalDishes: countsRes.data.length,
+      availableDishes,
+      soldOutDishes,
+    },
+    total: meta.total,
+    page: meta.page,
+    totalPages: meta.totalPages,
+  };
 }
 
 export const USERS_PAGE_SIZE = 25;
