@@ -67,13 +67,6 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-  icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/favicon.png", type: "image/png" },
-    ],
-    apple: [{ url: "/favicon.png", type: "image/png" }],
-  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
