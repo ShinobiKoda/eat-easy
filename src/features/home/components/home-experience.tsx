@@ -183,14 +183,18 @@ export function HomeExperience({ data }: { data: HomeDashboardData }) {
               <p className="mt-1 font-display text-2xl font-bold tabular-nums">
                 {data.pointsBalance.toLocaleString()} <span className="text-sm font-medium">pts</span>
               </p>
-              <p className="mt-1 text-xs text-white/75 group-hover:text-white">Redeem discounts →</p>
+              <p className="mt-1 text-xs text-white/75 group-hover:text-white">
+                {data.isLuckyDayToday ? "✨ Lucky Day 2× points active →" : "Redeem discounts →"}
+              </p>
             </Link>
 
             <Link
               href="/rewards"
               className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
             >
-              <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">Weekly streak</p>
+              <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">
+                {data.currentStreakWeeks > 0 ? `Streak · 🔥 ${data.currentStreakWeeks}w` : "Weekly streak"}
+              </p>
               <p className="mt-1 font-display text-2xl font-bold tabular-nums">
                 {data.weeklyOrders}{" "}
                 <span className="text-sm font-medium">

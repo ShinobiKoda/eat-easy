@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { showBrowserNotification } from "@/lib/browser-notifications";
 import { createClient } from "@/lib/supabase/client";
 
 type ToastNotice = {
@@ -44,6 +45,16 @@ export function OrderStatusToast({ userId }: { userId: string }) {
               // Browsers block audio autoplay if the user hasn't interacted yet.
             });
           }
+
+          showBrowserNotification({
+            title: row.status === "ready" ? "Order ready! 🎉" : "Order handed over! 🎉",
+            body:
+              row.status === "ready"
+                ? `Order ${row.reference ? `#${row.reference.slice(-6)} ` : ""}is ready for pickup or dispatch.`
+                : `Order ${row.reference ? `#${row.reference.slice(-6)} ` : ""}has been handed over. Enjoy your meal!`,
+            tag: `order:${row.id}:${row.status}`,
+            url: `/orders/${row.id}`,
+          });
 
           setNotice({
             id: row.id,

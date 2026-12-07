@@ -3,6 +3,12 @@
 import { clsx } from "clsx";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  getBrowserNotificationState,
+  requestBrowserNotifications,
+  setBrowserNotificationsEnabled,
+  showBrowserNotification,
+} from "@/lib/browser-notifications";
 import { formatMoney } from "@/lib/money";
 import { createClient } from "@/lib/supabase/client";
 import { advanceOrder } from "../actions";
@@ -31,6 +37,7 @@ export function KitchenBoard({ orders, completedToday }: { orders: KitchenOrder[
   const [search, setSearch] = useState("");
   const [compact, setCompact] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
+  const [desktopAlertsOn, setDesktopAlertsOn] = useState(() => getBrowserNotificationState().enabled);
   const [liveState, setLiveState] = useState<"connecting" | "live" | "polling">("connecting");
   const [refreshing, startRefresh] = useTransition();
   const now = useNow(30_000);
@@ -52,16 +59,27 @@ export function KitchenBoard({ orders, completedToday }: { orders: KitchenOrder[
     };
   }, [router]);
 
-  // Ding when a new paid order appears.
+  // Ding + optional desktop notification when a new paid order appears.
   const newIds = orders.filter((o) => o.status === "paid").map((o) => o.id).join(",");
   const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
     const ids = new Set(newIds ? newIds.split(",") : []);
-    if (seen.current && soundOn && [...ids].some((id) => !seen.current!.has(id))) {
-      new Audio("/sounds/ding.mp3").play().catch(() => {});
+    const incomingIds = seen.current ? [...ids].filter((id) => !seen.current!.has(id)) : [];
+    if (incomingIds.length > 0) {
+      if (soundOn) {
+        new Audio("/sounds/ding.mp3").play().catch(() => {});
+      }
+      if (desktopAlertsOn) {
+        showBrowserNotification({
+          title: incomingIds.length === 1 ? "New kitchen ticket!" : `${incomingIds.length} new kitchen tickets!`,
+          body: "Open the kitchen board to start preparing.",
+          tag: "eat-easy:kitchen-new",
+          url: "/staff",
+        });
+      }
     }
     seen.current = ids;
-  }, [newIds, soundOn]);
+  }, [newIds, soundOn, desktopAlertsOn]);
 
   const restaurants = useMemo(() => {
     const m = new Map<string, string>();
@@ -227,6 +245,28 @@ export function KitchenBoard({ orders, completedToday }: { orders: KitchenOrder[
               className="rounded-full bg-fill/60 px-3.5 py-1.5 text-xs font-semibold text-accent transition hover:bg-hover"
             >
               Test ding
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                if (desktopAlertsOn) {
+                  setBrowserNotificationsEnabled(false);
+                  setDesktopAlertsOn(false);
+                } else {
+                  const next = await requestBrowserNotifications();
+                  setDesktopAlertsOn(next.enabled);
+                }
+              }}
+              aria-pressed={desktopAlertsOn}
+              className={clsx(
+                "rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
+                desktopAlertsOn
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  : "bg-fill/60 text-fg-muted hover:bg-hover",
+              )}
+            >
+              {desktopAlertsOn ? "Desktop alerts on" : "Desktop alerts"}
             </button>
           </div>
         </div>

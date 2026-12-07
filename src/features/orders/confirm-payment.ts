@@ -3,6 +3,7 @@ import "server-only";
 import type { Json } from "@/lib/supabase/database.types";
 import { createAdminClient } from "@/lib/supabase/server";
 import { verifyTransaction } from "@/lib/paystack";
+import { sendOrderReceiptEmail } from "./emails";
 
 // "abandoned" is not here on purpose: Paystack reports a started-but-unfinished checkout
 // as abandoned, and the customer can still complete it, so the order stays pending.
@@ -18,7 +19,7 @@ export async function confirmPayment(reference: string) {
   const admin = createAdminClient();
 
   if (tx.status === "success") {
-    const { error } = await admin.rpc("mark_order_paid", {
+    const { data: paidOrder, error } = await admin.rpc("mark_order_paid", {
       p_reference: tx.reference,
       p_amount_kobo: tx.amount,
       p_currency: tx.currency,
@@ -28,6 +29,9 @@ export async function confirmPayment(reference: string) {
       p_raw: tx as unknown as Json,
     });
     if (error) throw new Error(`mark_order_paid failed for ${reference}: ${error.message}`);
+    if (paidOrder?.id) {
+      await sendOrderReceiptEmail(paidOrder.id);
+    }
     return "paid" as const;
   }
 

@@ -59,6 +59,11 @@ export type RewardsPageData = {
   balance: number;
   lifetimePoints: number;
   weeklyOrders: number;
+  currentStreakWeeks: number;
+  longestStreakWeeks: number;
+  luckyDayOfWeek: number | null;
+  luckyDayUpdatedAt: string | null;
+  serverNowMs: number;
   tiers: RewardTier[];
   activeCoupons: RewardCoupon[];
   pastCoupons: RewardCoupon[];
@@ -117,7 +122,7 @@ export async function getWelcomeOffer(): Promise<WelcomeOffer> {
 export async function getRewardsPageData({ txPage = 1 }: { txPage?: number } = {}): Promise<RewardsPageData> {
   const user = await requireUser();
   const supabase = await createClient();
-  const nowMs = Date.now();
+  const serverNowMs = Date.now();
   const weekStartIso = currentIsoWeekStartUtc().toISOString();
   const initialFrom = (Math.max(1, txPage) - 1) * TX_PAGE_SIZE;
   const initialTo = initialFrom + TX_PAGE_SIZE - 1;
@@ -125,7 +130,9 @@ export async function getRewardsPageData({ txPage = 1 }: { txPage?: number } = {
   const [accountRes, tiersRes, txRes, couponsRes, redemptionsRes, weeklyRes] = await Promise.all([
     supabase
       .from("reward_accounts")
-      .select("points_balance, lifetime_points")
+      .select(
+        "points_balance, lifetime_points, current_streak_weeks, longest_streak_weeks, lucky_day_of_week, lucky_day_updated_at",
+      )
       .eq("user_id", user.id)
       .maybeSingle(),
     supabase
@@ -183,7 +190,7 @@ export async function getRewardsPageData({ txPage = 1 }: { txPage?: number } = {
 
   for (const c of couponsRes.data) {
     const isUsed = redeemedIds.has(c.id) || (c.usage_limit !== null && c.used_count >= c.usage_limit);
-    const isExpired = Date.parse(c.expires_at) <= nowMs;
+    const isExpired = Date.parse(c.expires_at) <= serverNowMs;
     const status: RewardCoupon["status"] = isUsed ? "used" : isExpired ? "expired" : "active";
 
     const mapped: RewardCoupon = {
@@ -208,6 +215,11 @@ export async function getRewardsPageData({ txPage = 1 }: { txPage?: number } = {
     balance: accountRes.data?.points_balance ?? 0,
     lifetimePoints: accountRes.data?.lifetime_points ?? 0,
     weeklyOrders: weeklyRes.count ?? 0,
+    currentStreakWeeks: accountRes.data?.current_streak_weeks ?? 0,
+    longestStreakWeeks: accountRes.data?.longest_streak_weeks ?? 0,
+    luckyDayOfWeek: accountRes.data?.lucky_day_of_week ?? null,
+    luckyDayUpdatedAt: accountRes.data?.lucky_day_updated_at ?? null,
+    serverNowMs,
     tiers: tiersRes.data.map((t) => ({
       id: t.id,
       name: t.name,

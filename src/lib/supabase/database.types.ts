@@ -686,6 +686,8 @@ export type Database = {
           notes: string | null
           paid_at: string | null
           payment_url: string | null
+          ready_email_sent_at: string | null
+          receipt_email_sent_at: string | null
           reference: string
           restaurant_id: string
           scheduled_for: string | null
@@ -708,6 +710,8 @@ export type Database = {
           notes?: string | null
           paid_at?: string | null
           payment_url?: string | null
+          ready_email_sent_at?: string | null
+          receipt_email_sent_at?: string | null
           reference: string
           restaurant_id: string
           scheduled_for?: string | null
@@ -729,6 +733,8 @@ export type Database = {
           notes?: string | null
           paid_at?: string | null
           payment_url?: string | null
+          ready_email_sent_at?: string | null
+          receipt_email_sent_at?: string | null
           reference?: string
           restaurant_id?: string
           scheduled_for?: string | null
@@ -989,7 +995,12 @@ export type Database = {
       }
       reward_accounts: {
         Row: {
+          current_streak_weeks: number
+          last_streak_week: string | null
           lifetime_points: number
+          longest_streak_weeks: number
+          lucky_day_of_week: number | null
+          lucky_day_updated_at: string | null
           points_balance: number
           updated_at: string
           user_id: string
@@ -997,14 +1008,24 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          current_streak_weeks?: number
+          last_streak_week?: string | null
           lifetime_points?: number
+          longest_streak_weeks?: number
+          lucky_day_of_week?: number | null
+          lucky_day_updated_at?: string | null
           points_balance?: number
           updated_at?: string
           user_id: string
           welcome_seen_at?: string | null
         }
         Update: {
+          current_streak_weeks?: number
+          last_streak_week?: string | null
           lifetime_points?: number
+          longest_streak_weeks?: number
+          lucky_day_of_week?: number | null
+          lucky_day_updated_at?: string | null
           points_balance?: number
           updated_at?: string
           user_id?: string
@@ -1137,6 +1158,8 @@ export type Database = {
           notes: string | null
           paid_at: string | null
           payment_url: string | null
+          ready_email_sent_at: string | null
+          receipt_email_sent_at: string | null
           reference: string
           restaurant_id: string
           scheduled_for: string | null
@@ -1168,6 +1191,8 @@ export type Database = {
           notes: string | null
           paid_at: string | null
           payment_url: string | null
+          ready_email_sent_at: string | null
+          receipt_email_sent_at: string | null
           reference: string
           restaurant_id: string
           scheduled_for: string | null
@@ -1262,6 +1287,8 @@ export type Database = {
           notes: string | null
           paid_at: string | null
           payment_url: string | null
+          ready_email_sent_at: string | null
+          receipt_email_sent_at: string | null
           reference: string
           restaurant_id: string
           scheduled_for: string | null
@@ -1308,6 +1335,8 @@ export type Database = {
           notes: string | null
           paid_at: string | null
           payment_url: string | null
+          ready_email_sent_at: string | null
+          receipt_email_sent_at: string | null
           reference: string
           restaurant_id: string
           scheduled_for: string | null
@@ -1422,6 +1451,27 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "addresses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_lucky_day: {
+        Args: { p_day: number }
+        Returns: {
+          current_streak_weeks: number
+          last_streak_week: string | null
+          lifetime_points: number
+          longest_streak_weeks: number
+          lucky_day_of_week: number | null
+          lucky_day_updated_at: string | null
+          points_balance: number
+          updated_at: string
+          user_id: string
+          welcome_seen_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "reward_accounts"
           isOneToOne: true
           isSetofReturn: false
         }

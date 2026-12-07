@@ -1,3 +1,4 @@
+import { formatMoney } from "@/lib/money";
 import type { Email } from "./send";
 import { block, escape, layout } from "./layout";
 
@@ -92,6 +93,174 @@ export function accountExists({ to, siteUrl }: Base): Email {
       "",
       `Log in: ${login}`,
       `Reset your password: ${reset}`,
+    ].join("\n"),
+  };
+}
+
+export function orderReceipt({
+  to,
+  siteUrl,
+  customerName,
+  orderId,
+  reference,
+  restaurantName,
+  currency,
+  items,
+  subtotalKobo,
+  discountKobo,
+  taxKobo,
+  tipKobo,
+  totalKobo,
+  deliveryAddress,
+  scheduledFor,
+  pointsEarned,
+}: Base & {
+  customerName?: string | null;
+  orderId: string;
+  reference: string;
+  restaurantName: string;
+  currency: string;
+  items: { name: string; quantity: number; lineTotalKobo: number; options?: string[] }[];
+  subtotalKobo: number;
+  discountKobo: number;
+  taxKobo: number;
+  tipKobo: number;
+  totalKobo: number;
+  deliveryAddress: string | null;
+  scheduledFor: string | null;
+  pointsEarned: number;
+}): Email {
+  const hi = firstName(customerName);
+  const trackUrl = `${siteUrl}/orders/${orderId}`;
+  const shortRef = `#${reference.slice(-6)}`;
+
+  const itemRowsHtml = items
+    .map((item) => {
+      const opts = item.options?.length ? `<div class="ee-muted" style="font-size:12px;color:#8e8ea9">${escape(item.options.join(", "))}</div>` : "";
+      return `<tr>
+        <td class="ee-body" style="padding:8px 0;font:600 14px/1.4 'Mulish','Segoe UI',sans-serif;color:#4a4a6a;border-bottom:1px solid #eaeaef">
+          ${item.quantity} × ${escape(item.name)}${opts}
+        </td>
+        <td class="ee-ink" align="right" style="padding:8px 0;font:700 14px/1.4 'Mulish','Segoe UI',sans-serif;color:#212134;border-bottom:1px solid #eaeaef;white-space:nowrap">
+          ${escape(formatMoney(item.lineTotalKobo, currency))}
+        </td>
+      </tr>`;
+    })
+    .join("");
+
+  const summaryHtml = `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 20px">
+      ${itemRowsHtml}
+      <tr><td class="ee-muted" style="padding:8px 0 2px;font:400 13px/1.4 sans-serif;color:#8e8ea9">Subtotal</td><td class="ee-body" align="right" style="padding:8px 0 2px;font:600 13px/1.4 sans-serif;color:#4a4a6a">${escape(formatMoney(subtotalKobo, currency))}</td></tr>
+      ${discountKobo > 0 ? `<tr><td style="padding:2px 0;font:600 13px/1.4 sans-serif;color:#059669">Discount</td><td align="right" style="padding:2px 0;font:600 13px/1.4 sans-serif;color:#059669">-${escape(formatMoney(discountKobo, currency))}</td></tr>` : ""}
+      <tr><td class="ee-muted" style="padding:2px 0;font:400 13px/1.4 sans-serif;color:#8e8ea9">VAT</td><td class="ee-body" align="right" style="padding:2px 0;font:600 13px/1.4 sans-serif;color:#4a4a6a">${escape(formatMoney(taxKobo, currency))}</td></tr>
+      ${tipKobo > 0 ? `<tr><td class="ee-muted" style="padding:2px 0;font:400 13px/1.4 sans-serif;color:#8e8ea9">Tip</td><td class="ee-body" align="right" style="padding:2px 0;font:600 13px/1.4 sans-serif;color:#4a4a6a">${escape(formatMoney(tipKobo, currency))}</td></tr>` : ""}
+      <tr><td class="ee-ink" style="padding:10px 0 0;font:800 16px/1.4 sans-serif;color:#212134">Total paid</td><td class="ee-ink" align="right" style="padding:10px 0 0;font:800 16px/1.4 sans-serif;color:#212134">${escape(formatMoney(totalKobo, currency))}</td></tr>
+    </table>`;
+
+  const schedFmt = scheduledFor
+    ? new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }).format(
+        new Date(scheduledFor),
+      )
+    : null;
+
+  const fulfillmentCopy = deliveryAddress
+    ? `Delivering to <strong>${escape(deliveryAddress)}</strong>.`
+    : `Pickup at <strong>${escape(restaurantName)}</strong>.`;
+
+  return {
+    to,
+    subject: `Order confirmed ${shortRef} · ${restaurantName}`,
+    html: layout({
+      siteUrl,
+      preheader: `We've sent your order (${shortRef}) to ${restaurantName}. Total: ${formatMoney(totalKobo, currency)}.`,
+      body: [
+        block.heading(hi ? `Order confirmed, ${hi}!` : "Order confirmed!"),
+        block.paragraph(
+          `Your order <strong>${escape(shortRef)}</strong> has been sent to <strong>${escape(restaurantName)}</strong>.`,
+        ),
+        block.paragraph(fulfillmentCopy),
+        schedFmt ? block.paragraph(`<strong>Scheduled for:</strong> ${escape(schedFmt)}`) : "",
+        summaryHtml,
+        pointsEarned > 0
+          ? block.paragraph(`You earned <strong>+${pointsEarned} reward ${pointsEarned === 1 ? "point" : "points"}</strong> on this order.`)
+          : "",
+        block.button("Track your order", trackUrl),
+        block.divider(),
+        block.fallbackLink(trackUrl),
+      ].join(""),
+      footnote: `Order reference: ${escape(reference)}.`,
+    }),
+    text: [
+      hi ? `Order confirmed, ${hi}!` : "Order confirmed!",
+      `Order ${shortRef} from ${restaurantName}`,
+      "",
+      ...items.map((i) => `- ${i.quantity}x ${i.name}: ${formatMoney(i.lineTotalKobo, currency)}`),
+      "",
+      `Subtotal: ${formatMoney(subtotalKobo, currency)}`,
+      ...(discountKobo > 0 ? [`Discount: -${formatMoney(discountKobo, currency)}`] : []),
+      `VAT: ${formatMoney(taxKobo, currency)}`,
+      ...(tipKobo > 0 ? [`Tip: ${formatMoney(tipKobo, currency)}`] : []),
+      `Total paid: ${formatMoney(totalKobo, currency)}`,
+      "",
+      deliveryAddress ? `Delivering to: ${deliveryAddress}` : `Pickup at: ${restaurantName}`,
+      ...(schedFmt ? [`Scheduled for: ${schedFmt}`] : []),
+      ...(pointsEarned > 0 ? [`Points earned: +${pointsEarned} pts`] : []),
+      "",
+      `Track your order: ${trackUrl}`,
+    ].join("\n"),
+  };
+}
+
+export function orderReady({
+  to,
+  siteUrl,
+  customerName,
+  orderId,
+  reference,
+  restaurantName,
+  deliveryAddress,
+}: Base & {
+  customerName?: string | null;
+  orderId: string;
+  reference: string;
+  restaurantName: string;
+  deliveryAddress: string | null;
+}): Email {
+  const hi = firstName(customerName);
+  const trackUrl = `${siteUrl}/orders/${orderId}`;
+  const shortRef = `#${reference.slice(-6)}`;
+
+  const detail = deliveryAddress
+    ? `The kitchen finished preparing your meal and is handing it off for delivery to <strong>${escape(deliveryAddress)}</strong>.`
+    : `Your order is packed and waiting at <strong>${escape(restaurantName)}</strong> for pickup.`;
+
+  return {
+    to,
+    subject: `Your order ${shortRef} from ${restaurantName} is ready!`,
+    html: layout({
+      siteUrl,
+      preheader: `${restaurantName} marked your order ${shortRef} as ready.`,
+      body: [
+        block.heading(hi ? `Your food is ready, ${hi}!` : "Your food is ready!"),
+        block.paragraph(
+          `<strong>${escape(restaurantName)}</strong> just marked order <strong>${escape(shortRef)}</strong> ready.`,
+        ),
+        block.paragraph(detail),
+        block.button("View live order", trackUrl),
+        block.divider(),
+        block.fallbackLink(trackUrl),
+      ].join(""),
+      footnote: `Order reference: ${escape(reference)}.`,
+    }),
+    text: [
+      hi ? `Your food is ready, ${hi}!` : "Your food is ready!",
+      `${restaurantName} marked order ${shortRef} ready.`,
+      deliveryAddress
+        ? `Handing off for delivery to: ${deliveryAddress}`
+        : `Ready for pickup at: ${restaurantName}`,
+      "",
+      `View live order: ${trackUrl}`,
     ].join("\n"),
   };
 }

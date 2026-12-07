@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { NotificationToggle } from "@/components/ui/notification-toggle";
 import { AvatarCard } from "@/features/profile/components/avatar-card";
 import { AddressesSection } from "@/features/profile/components/addresses-section";
 import { DietaryPreferencesCard } from "@/features/profile/components/dietary-preferences-card";
@@ -44,6 +45,14 @@ async function ProfileContent() {
         ))}
       </section>
 
+      <section id="notifications" className={`${card} scroll-mt-24`}>
+        <h2 className="mb-1 font-display text-xl font-bold text-fg">Order alerts</h2>
+        <p className="mb-5 text-sm text-fg-subtle">
+          Control desktop and browser notifications for live order status updates.
+        </p>
+        <NotificationToggle variant="card" />
+      </section>
+
       <section className={card}>
         <h2 className="mb-5 font-display text-xl font-bold text-fg">Photo & identity</h2>
         <AvatarCard fullName={profile.fullName} email={profile.email} avatarUrl={profile.avatarUrl} />
@@ -66,6 +75,14 @@ async function ProfileContent() {
           initialAllergens={profile.allergens}
           initialDietaryTags={profile.dietaryTags}
         />
+      </section>
+
+      <section id="notifications" className={`${card} scroll-mt-24`}>
+        <h2 className="mb-1 font-display text-xl font-bold text-fg">Order alerts</h2>
+        <p className="mb-5 text-sm text-fg-subtle">
+          Control desktop and browser notifications for live order status updates.
+        </p>
+        <NotificationToggle variant="card" />
       </section>
 
       <section className={card}>

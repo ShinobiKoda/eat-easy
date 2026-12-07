@@ -2,6 +2,7 @@ import { clsx } from "clsx";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { NotificationToggle } from "@/components/ui/notification-toggle";
 import { Pagination } from "@/components/ui/pagination";
 import { ReorderButton } from "@/features/orders/components/reorder-button";
 import { StatusBadge } from "@/features/orders/components/status-badge";
@@ -15,7 +16,10 @@ export const metadata: Metadata = { title: "Your orders" };
 export default function OrdersPage({ searchParams }: PageProps<"/orders">) {
   return (
     <main className="mx-auto w-full max-w-3xl px-5 py-10">
-      <h1 className="mb-6 font-display text-3xl font-bold tracking-tight text-fg">Your orders</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-fg">Your orders</h1>
+        <NotificationToggle variant="compact" />
+      </div>
       <Suspense fallback={<ListSkeleton />}>
         <OrderList searchParams={searchParams} />
       </Suspense>

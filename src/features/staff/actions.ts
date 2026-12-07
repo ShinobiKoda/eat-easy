@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { sendOrderReadyEmail } from "@/features/orders/emails";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,6 +22,11 @@ export async function advanceOrder(orderId: string, status: string): Promise<{ e
     p_status: parsed.data.status,
   });
   if (error) return { error: error.code === "P0001" ? error.message : "Couldn't update the order" };
+
+  if (parsed.data.status === "ready") {
+    await sendOrderReadyEmail(parsed.data.orderId);
+  }
+
   refresh();
   return {};
 }

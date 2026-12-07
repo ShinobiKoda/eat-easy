@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { env } from "@/lib/env";
-import { accountExists, resetPassword, verifyEmail } from "@/lib/email/templates";
+import { accountExists, orderReady, orderReceipt, resetPassword, verifyEmail } from "@/lib/email/templates";
 
 /** Development-only preview of the transactional emails: /dev/emails?t=verify&format=text */
 export function GET(request: NextRequest) {
@@ -14,6 +14,36 @@ export function GET(request: NextRequest) {
     verify: verifyEmail({ to, siteUrl, name: "Ada Okafor", code: "482913", link }),
     reset: resetPassword({ to, siteUrl, link }),
     exists: accountExists({ to, siteUrl }),
+    receipt: orderReceipt({
+      to,
+      siteUrl,
+      customerName: "Ada Okafor",
+      orderId: "00000000-0000-0000-0000-000000000001",
+      reference: "EE-SAMPLE987654",
+      restaurantName: "Lagos Flame",
+      currency: "NGN",
+      items: [
+        { name: "Smoky Jollof Bowl", quantity: 2, lineTotalKobo: 960_000, options: ["Extra Plantain"] },
+        { name: "Pepper Soup", quantity: 1, lineTotalKobo: 320_000 },
+      ],
+      subtotalKobo: 1_280_000,
+      discountKobo: 128_000,
+      taxKobo: 86_400,
+      tipKobo: 100_000,
+      totalKobo: 1_338_400,
+      deliveryAddress: "14 Adeola Odeku St, Victoria Island",
+      scheduledFor: null,
+      pointsEarned: 115,
+    }),
+    ready: orderReady({
+      to,
+      siteUrl,
+      customerName: "Ada Okafor",
+      orderId: "00000000-0000-0000-0000-000000000001",
+      reference: "EE-SAMPLE987654",
+      restaurantName: "Lagos Flame",
+      deliveryAddress: "14 Adeola Odeku St, Victoria Island",
+    }),
   };
 
   const t = request.nextUrl.searchParams.get("t") as keyof typeof emails | null;

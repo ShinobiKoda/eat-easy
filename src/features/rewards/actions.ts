@@ -56,3 +56,43 @@ export async function dismissWelcomePopup(): Promise<{ ok: boolean }> {
   return { ok: true };
 }
 
+export async function setLuckyDay(
+  day: number,
+): Promise<
+  | { ok: true; luckyDayOfWeek: number; luckyDayUpdatedAt: string | null }
+  | { ok: false; error: string }
+> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Please log in to continue." };
+
+  const parsed = z.number().int().min(0).max(6).safeParse(day);
+  if (!parsed.success) return { ok: false, error: "Choose a valid weekday." };
+
+  const limit = await rateLimit("rewards.lucky-day", [byUser(user.id)], {
+    limit: 10,
+    windowSeconds: 10 * 60,
+  });
+  if (!limit.ok) return { ok: false, error: limit.message };
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("set_lucky_day", { p_day: parsed.data });
+
+    if (error) {
+      if (error.code === "P0001") return { ok: false, error: error.message };
+      console.error("[rewards] set_lucky_day failed", error);
+      return { ok: false, error: "Couldn't update your Lucky Day. Please try again." };
+    }
+
+    refresh();
+    return {
+      ok: true,
+      luckyDayOfWeek: data.lucky_day_of_week ?? parsed.data,
+      luckyDayUpdatedAt: data.lucky_day_updated_at ?? null,
+    };
+  } catch (err) {
+    console.error("[rewards] unexpected set_lucky_day error", err);
+    return { ok: false, error: "Couldn't update your Lucky Day. Please try again." };
+  }
+}
+

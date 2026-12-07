@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Pagination } from "@/components/ui/pagination";
 import { CouponWallet } from "@/features/rewards/components/coupon-wallet";
+import { LuckyDayStreakCard } from "@/features/rewards/components/lucky-day-streak-card";
 import { RedeemTiers } from "@/features/rewards/components/redeem-tiers";
 import { RewardsSkeleton } from "@/features/rewards/components/rewards-skeleton";
 import { getRewardsPageData, WEEKLY_MILESTONES } from "@/features/rewards/data";
@@ -31,6 +32,11 @@ async function RewardsContent({ searchParams }: { searchParams: PageProps<"/rewa
     balance,
     lifetimePoints,
     weeklyOrders,
+    currentStreakWeeks,
+    longestStreakWeeks,
+    luckyDayOfWeek,
+    luckyDayUpdatedAt,
+    serverNowMs,
     tiers,
     activeCoupons,
     pastCoupons,
@@ -78,6 +84,14 @@ async function RewardsContent({ searchParams }: { searchParams: PageProps<"/rewa
         </div>
         <RedeemTiers balance={balance} tiers={tiers} />
       </section>
+
+      <LuckyDayStreakCard
+        currentStreakWeeks={currentStreakWeeks}
+        longestStreakWeeks={longestStreakWeeks}
+        initialLuckyDay={luckyDayOfWeek}
+        initialLuckyDayUpdatedAt={luckyDayUpdatedAt}
+        serverNowMs={serverNowMs}
+      />
 
       {/* Weekly milestones */}
       <section className={card}>

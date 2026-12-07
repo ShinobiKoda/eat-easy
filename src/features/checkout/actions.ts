@@ -1,6 +1,7 @@
 "use server";
 
 import type { PostgrestError } from "@supabase/supabase-js";
+import { sendOrderReceiptEmail } from "@/features/orders/emails";
 import { getCurrentUser } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { initializeTransaction, isPaystackConfigured } from "@/lib/paystack";
@@ -101,6 +102,7 @@ export async function placeOrder(input: CheckoutInput): Promise<Result<{ payment
       await admin.rpc("mark_order_payment_failed", { p_reference: order.reference });
       return { ok: false, error: "Couldn't confirm this free order. Please try again." };
     }
+    await sendOrderReceiptEmail(order.id);
     return { ok: true, paymentUrl: `/orders/${order.id}`, orderId: order.id };
   }
 

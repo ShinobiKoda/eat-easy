@@ -7,6 +7,7 @@ import { getMyOrders } from "@/features/orders/data";
 import type { OrderStatus } from "@/features/orders/status";
 import { getMyAddresses, type SavedAddress } from "@/features/profile/data";
 import { getWelcomeOffer, WEEKLY_MILESTONES, type WelcomeOffer } from "@/features/rewards/data";
+import { getWatDayOfWeek } from "@/features/rewards/streaks";
 import { requireUser } from "@/lib/auth";
 import type { Coords } from "@/lib/geo";
 import type { Database } from "@/lib/supabase/database.types";
@@ -50,6 +51,8 @@ export type HomeDashboardData = {
   defaultAddress: SavedAddress | null;
   restaurantCoords: Coords[];
   pointsBalance: number;
+  currentStreakWeeks: number;
+  isLuckyDayToday: boolean;
   weeklyOrders: number;
   nextMilestone: { threshold: number; percent: number } | null;
   allergens: AllergenId[];
@@ -95,7 +98,11 @@ export async function getHomeDashboardData(): Promise<HomeDashboardData> {
   ] = await Promise.all([
     getCatalogIndex(),
     supabase.from("profiles").select("allergens, dietary_tags").eq("id", user.id).maybeSingle(),
-    supabase.from("reward_accounts").select("points_balance").eq("user_id", user.id).maybeSingle(),
+    supabase
+      .from("reward_accounts")
+      .select("points_balance, current_streak_weeks, lucky_day_of_week")
+      .eq("user_id", user.id)
+      .maybeSingle(),
     supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
@@ -211,12 +218,17 @@ export async function getHomeDashboardData(): Promise<HomeDashboardData> {
     }
   }
 
+  const todayWatDow = getWatDayOfWeek(serverNowMs);
+  const luckyDay = rewardRes.data?.lucky_day_of_week ?? null;
+
   return {
     firstName: user.fullName?.split(" ")[0] ?? "there",
     serverNowMs,
     defaultAddress,
     restaurantCoords,
     pointsBalance: rewardRes.data?.points_balance ?? 0,
+    currentStreakWeeks: rewardRes.data?.current_streak_weeks ?? 0,
+    isLuckyDayToday: luckyDay !== null && luckyDay === todayWatDow,
     weeklyOrders,
     nextMilestone: nextMilestone ? { threshold: nextMilestone.threshold, percent: nextMilestone.percent } : null,
     allergens: sanitizeAllergens(profileRes.data?.allergens),
