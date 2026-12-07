@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AvatarCard } from "@/features/profile/components/avatar-card";
 import { AddressesSection } from "@/features/profile/components/addresses-section";
+import { DietaryPreferencesCard } from "@/features/profile/components/dietary-preferences-card";
 import { PasswordForm } from "@/features/profile/components/password-form";
 import { ProfileDetailsForm } from "@/features/profile/components/profile-details-form";
 import { ProfileSkeleton } from "@/features/profile/components/profile-skeleton";
@@ -54,6 +55,17 @@ async function ProfileContent() {
         <h2 className="mb-1 font-display text-xl font-bold text-fg">Saved addresses</h2>
         <p className="mb-5 text-sm text-fg-subtle">Choose a default address for faster delivery checkout.</p>
         <AddressesSection addresses={addresses} />
+      </section>
+
+      <section id="dietary" className={`${card} scroll-mt-24`}>
+        <h2 className="mb-1 font-display text-xl font-bold text-fg">Allergies &amp; dietary guardrails</h2>
+        <p className="mb-5 text-sm text-fg-subtle">
+          We check dish ingredients across menus and filter Smart Assistant picks around your selections.
+        </p>
+        <DietaryPreferencesCard
+          initialAllergens={profile.allergens}
+          initialDietaryTags={profile.dietaryTags}
+        />
       </section>
 
       <section className={card}>

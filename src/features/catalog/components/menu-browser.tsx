@@ -8,6 +8,8 @@ import { Pagination } from "@/components/ui/pagination";
 import { StaggerGrid, StaggerItem } from "@/components/ui/stagger";
 import { CartDrawer } from "@/features/cart/components/cart-drawer";
 import { cartTotals, useCart } from "@/features/cart/store";
+import { analyzeDishSafety } from "@/features/dietary/matcher";
+import { useDietaryPreferences } from "@/features/dietary/store";
 import { FavoriteButton } from "@/features/favorites/components/favorite-button";
 import { formatMoney } from "@/lib/money";
 import type { Menu, MenuItem } from "../data";
@@ -21,10 +23,13 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState<string | null>(null);
   const [sort, setSort] = useState<SortMode>("popular");
+  const [hideAllergenConflicts, setHideAllergenConflicts] = useState(false);
   const [page, setPage] = useState(1);
   const [cartOpen, setCartOpen] = useState(false);
   const deferredQuery = useDeferredValue(query);
   const menuTopRef = useRef<HTMLDivElement>(null);
+  const dietary = useDietaryPreferences();
+  const hasAllergens = dietary.allergens.length > 0;
 
   const tags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -32,9 +37,14 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t]) => t);
   }, [items]);
 
-  const visible = useMemo(() => {
+  const { visible, hiddenAllergenCount, allergenMap } = useMemo(() => {
+    const safetyMap = new Map<string, ReturnType<typeof analyzeDishSafety>>();
+    for (const item of items) {
+      if (hasAllergens) safetyMap.set(item.id, analyzeDishSafety(item, dietary));
+    }
+
     const q = deferredQuery.trim().toLowerCase();
-    const filtered = items.filter(
+    const baseFiltered = items.filter(
       (i) =>
         (category === "all" || i.categoryId === category) &&
         (!tag || i.tags.includes(tag)) &&
@@ -44,17 +54,28 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
           i.tags.some((t) => t.toLowerCase().includes(q))),
     );
 
+    let hidden = 0;
+    const filtered = hideAllergenConflicts && hasAllergens
+      ? baseFiltered.filter((i) => {
+          const flagged = safetyMap.get(i.id)?.hasAllergenRisk ?? false;
+          if (flagged) hidden++;
+          return !flagged;
+        })
+      : baseFiltered;
+
+    let sorted: MenuItem[];
     if (sort === "popular") {
-      return [...filtered].sort((a, b) => b.reviewCount - a.reviewCount || b.rating - a.rating);
+      sorted = [...filtered].sort((a, b) => b.reviewCount - a.reviewCount || b.rating - a.rating);
+    } else if (sort === "rating") {
+      sorted = [...filtered].sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
+    } else if (sort === "price_asc") {
+      sorted = [...filtered].sort((a, b) => a.priceKobo - b.priceKobo);
+    } else {
+      sorted = [...filtered].sort((a, b) => b.priceKobo - a.priceKobo);
     }
-    if (sort === "rating") {
-      return [...filtered].sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
-    }
-    if (sort === "price_asc") {
-      return [...filtered].sort((a, b) => a.priceKobo - b.priceKobo);
-    }
-    return [...filtered].sort((a, b) => b.priceKobo - a.priceKobo);
-  }, [items, category, tag, deferredQuery, sort]);
+
+    return { visible: sorted, hiddenAllergenCount: hidden, allergenMap: safetyMap };
+  }, [items, category, tag, deferredQuery, sort, hideAllergenConflicts, hasAllergens, dietary]);
 
   const totalPages = Math.max(1, Math.ceil(visible.length / MENU_PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -137,6 +158,26 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1" aria-label="Filter by tag">
+          {hasAllergens && (
+            <button
+              type="button"
+              aria-pressed={hideAllergenConflicts}
+              onClick={() => {
+                setHideAllergenConflicts((v) => !v);
+                setPage(1);
+              }}
+              className={clsx(
+                "shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition",
+                hideAllergenConflicts
+                  ? "bg-red-600 text-white"
+                  : "bg-red-50 text-red-700 ring-1 ring-red-200 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-300 dark:ring-red-800",
+              )}
+            >
+              {hideAllergenConflicts
+                ? `Allergen-safe only (${hiddenAllergenCount} hidden)`
+                : "Hide allergen conflicts"}
+            </button>
+          )}
           {tags.map((t) => (
             <button
               key={t}
@@ -170,11 +211,22 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
             replayKey={`${category}|${tag}|${deferredQuery}|${sort}|${safePage}`}
             className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {pagedVisible.map((item) => (
-              <StaggerItem as="li" key={item.id}>
-                <DishCard item={item} restaurantSlug={restaurant.slug} currency={restaurant.currency} />
-              </StaggerItem>
-            ))}
+            {pagedVisible.map((item) => {
+              const safety = allergenMap.get(item.id);
+              const allergenLabel = safety?.hasAllergenRisk
+                ? safety.matchedAllergens.map((a) => a.label).join(", ")
+                : null;
+              return (
+                <StaggerItem as="li" key={item.id}>
+                  <DishCard
+                    item={item}
+                    restaurantSlug={restaurant.slug}
+                    currency={restaurant.currency}
+                    allergenLabel={allergenLabel}
+                  />
+                </StaggerItem>
+              );
+            })}
           </StaggerGrid>
           <Pagination
             page={safePage}
@@ -212,10 +264,12 @@ function DishCard({
   item,
   restaurantSlug,
   currency,
+  allergenLabel,
 }: {
   item: MenuItem;
   restaurantSlug: string;
   currency: string;
+  allergenLabel?: string | null;
 }) {
   const firstTag = item.tags.find((t) => t !== item.cuisine) ?? item.cuisine;
 
@@ -245,6 +299,13 @@ function DishCard({
           {!item.isAvailable ? (
             <span className="absolute top-3 left-3 rounded-full bg-ink-900/80 px-3 py-1 text-xs font-semibold text-white">
               Sold out
+            </span>
+          ) : allergenLabel ? (
+            <span
+              title={`May contain: ${allergenLabel}`}
+              className="absolute top-3 left-3 rounded-full bg-red-600/90 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md"
+            >
+              ⚠ Contains {allergenLabel}
             </span>
           ) : (
             firstTag && (

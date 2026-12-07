@@ -8,6 +8,8 @@ import { DishImage } from "@/components/ui/dish-image";
 import { Quantity } from "@/components/ui/quantity";
 import { CartDrawer } from "@/features/cart/components/cart-drawer";
 import { cart } from "@/features/cart/store";
+import { analyzeDishSafety } from "@/features/dietary/matcher";
+import { useDietaryPreferences } from "@/features/dietary/store";
 import { FavoriteButton } from "@/features/favorites/components/favorite-button";
 import { formatMoney } from "@/lib/money";
 import type { MenuItem, Restaurant } from "../data";
@@ -24,6 +26,10 @@ export function DishDetailView({ item, restaurant, categoryName }: Props) {
   const [conflict, setConflict] = useState(false);
   const [added, setAdded] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const dietary = useDietaryPreferences();
+  const safety = analyzeDishSafety(item, dietary);
+  const flaggedIndexes = new Set(safety.matchedIngredientIndexes);
+  const hasSavedGuardrails = dietary.allergens.length > 0 || dietary.dietaryTags.length > 0;
 
   const chosen = item.options.filter((o) => optionIds.includes(o.id));
   const unitKobo = item.priceKobo + chosen.reduce((s, o) => s + o.priceKobo, 0);
@@ -130,12 +136,27 @@ export function DishDetailView({ item, restaurant, categoryName }: Props) {
                 </span>
               </div>
               <ul className="grid gap-x-6 gap-y-2.5 text-sm text-fg-muted sm:grid-cols-2">
-                {item.ingredients.map((line, i) => (
-                  <li key={i} className="flex items-start gap-2.5">
-                    <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-500" />
-                    <span className="first-letter:uppercase">{line}</span>
-                  </li>
-                ))}
+                {item.ingredients.map((line, i) => {
+                  const isFlagged = flaggedIndexes.has(i);
+                  return (
+                    <li
+                      key={i}
+                      className={clsx(
+                        "flex items-start gap-2.5 rounded-xl px-2 py-1 -mx-2",
+                        isFlagged && "bg-red-50 font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-200",
+                      )}
+                    >
+                      <span
+                        aria-hidden
+                        className={clsx(
+                          "mt-2 size-1.5 shrink-0 rounded-full",
+                          isFlagged ? "bg-red-500" : "bg-brand-500",
+                        )}
+                      />
+                      <span className="first-letter:uppercase">{line}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
@@ -251,6 +272,40 @@ export function DishDetailView({ item, restaurant, categoryName }: Props) {
             )}
 
             <div className="flex flex-col gap-3 border-t border-line pt-5">
+              {safety.hasAllergenRisk ? (
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-100"
+                >
+                  <p className="font-bold text-sm">
+                    Allergen warning: {safety.matchedAllergens.map((a) => `${a.emoji} ${a.label}`).join(", ")}
+                  </p>
+                  <p className="mt-1 opacity-90">
+                    Matched ingredients:{" "}
+                    {safety.matchedAllergens.flatMap((a) => a.evidence).slice(0, 4).join(", ")}. Always confirm severe allergies directly with the kitchen.
+                  </p>
+                  <Link href="/profile#dietary" className="mt-2 inline-block font-semibold underline underline-offset-2">
+                    Manage dietary guardrails →
+                  </Link>
+                </div>
+              ) : safety.hasDietaryConflict ? (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+                  <p className="font-bold">
+                    Dietary note: may conflict with {safety.dietaryConflicts.map((c) => `${c.emoji} ${c.label}`).join(", ")}
+                  </p>
+                  <p className="mt-0.5 opacity-85">
+                    Found: {safety.dietaryConflicts.flatMap((c) => c.evidence).slice(0, 3).join(", ")}.
+                  </p>
+                </div>
+              ) : (
+                hasSavedGuardrails && (
+                  <p className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    <span aria-hidden>✓</span>
+                    <span>Matches your saved dietary guardrails</span>
+                  </p>
+                )
+              )}
+
               {conflict ? (
                 <div className="flex flex-col gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
                   <p className="font-medium">

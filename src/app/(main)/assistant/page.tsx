@@ -35,6 +35,8 @@ async function AssistantContent({ searchParams }: { searchParams: PageProps<"/as
       historyPage={data.historyPage}
       historyTotalPages={data.historyTotalPages}
       historyPageSize={data.historyPageSize}
+      allergens={data.allergens}
+      dietaryTags={data.dietaryTags}
       initialTab={initialTab}
     />
   );

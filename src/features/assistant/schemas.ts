@@ -69,11 +69,24 @@ export const PREFERENCE_OPTIONS = [
 ] as const;
 
 const moodIds = MOOD_OPTIONS.map((m) => m.id) as [string, ...string[]];
-const budgetIds = BUDGET_OPTIONS.map((b) => b.id) as [string, ...string[]];
-const partyIds = PARTY_OPTIONS.map((p) => p.id) as [string, ...string[]];
+
+const budgetIds = [
+  "under_10k",
+  "10k_15k",
+  "over_15k",
+  "any",
+  "combo_under_20k",
+  "combo_20k_35k",
+  "combo_over_35k",
+] as const;
+
+const partyIds = ["solo", "partner", "family", "group"] as const;
+
 const prefIds = PREFERENCE_OPTIONS.map((p) => p.id) as [string, ...string[]];
 
 export const assistantRequestSchema = z.object({
+  mode: z.enum(["picks", "combo"]).default("picks"),
+  applyAllergens: z.boolean().default(true),
   moods: z.array(z.enum(moodIds)).min(1, "Pick at least one mood").max(4, "Pick up to 4 moods"),
   budget: z.enum(budgetIds),
   partySize: z.enum(partyIds),
@@ -85,6 +98,7 @@ export const assistantRequestSchema = z.object({
 });
 
 export type AssistantRequest = z.infer<typeof assistantRequestSchema>;
-export type BudgetId = (typeof BUDGET_OPTIONS)[number]["id"];
+export type BudgetId = (typeof BUDGET_OPTIONS)[number]["id"] | "combo_under_20k" | "combo_20k_35k" | "combo_over_35k";
 export type PartyId = (typeof PARTY_OPTIONS)[number]["id"];
+export type AssistantMode = "picks" | "combo";
 

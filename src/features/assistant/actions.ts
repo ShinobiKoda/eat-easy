@@ -2,10 +2,14 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { sanitizeAllergens, sanitizeDietaryTags } from "@/features/dietary/constants";
+import { filterSafeDishes } from "@/features/dietary/matcher";
 import { getCurrentUser } from "@/lib/auth";
 import { askGeminiJson, isGeminiConfigured } from "@/lib/gemini";
+import { formatMoney } from "@/lib/money";
 import { byUser, rateLimit } from "@/lib/rate-limit";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { buildDeterministicCombo, COMBO_BUDGET_OPTIONS, classifyDishRole } from "./combo";
 import { getCatalogIndex, type RecommendedDish, type SavedRecommendation } from "./data";
 import { assistantRequestSchema, BUDGET_OPTIONS, type AssistantRequest } from "./schemas";
 
@@ -68,16 +72,25 @@ function scoreDishes(dishes: RecommendedDish[], input: AssistantRequest): Recomm
     .map((entry) => entry.dish);
 }
 
-function buildFallbackReasoning(input: AssistantRequest, picked: RecommendedDish[]): string {
+function buildFallbackReasoning(
+  input: AssistantRequest,
+  picked: RecommendedDish[],
+  excludedAllergenCount: number,
+): string {
   const moodText = input.moods.slice(0, 2).join(" and ").toLowerCase();
   const budgetLabel = BUDGET_OPTIONS.find((b) => b.id === input.budget)?.description.toLowerCase() ?? "your budget";
   const prefText =
     input.preferences.length > 0 ? ` leaning toward ${input.preferences.slice(0, 3).join(", ")}` : "";
   const restaurants = [...new Set(picked.map((d) => d.restaurant.name))].slice(0, 2).join(" & ");
-  return `Top-rated picks from ${restaurants} for when you're feeling ${moodText}${prefText}, matched to ${budgetLabel}.`;
+  const safetyNote = excludedAllergenCount > 0 ? " Screened to avoid your saved allergens." : "";
+  return `Top-rated picks from ${restaurants} for when you're feeling ${moodText}${prefText}, matched to ${budgetLabel}.${safetyNote}`;
 }
 
-function buildPrompt(input: AssistantRequest, candidates: RecommendedDish[]): string {
+function buildPicksPrompt(
+  input: AssistantRequest,
+  candidates: RecommendedDish[],
+  dietaryTags: readonly string[],
+): string {
   const budgetLabel = BUDGET_OPTIONS.find((b) => b.id === input.budget)?.description ?? "any budget";
   const menu = candidates.map((d) => ({
     id: d.id,
@@ -91,8 +104,33 @@ function buildPrompt(input: AssistantRequest, candidates: RecommendedDish[]): st
 
   return [
     "You are Eat Easy's food recommender. Pick 4 to 6 dishes strictly from MENU using their exact id strings.",
-    `Customer: moods=[${input.moods.join(", ")}], budget=${budgetLabel}, party=${input.partySize}, preferences=[${input.preferences.join(", ") || "none"}].`,
+    `Customer: moods=[${input.moods.join(", ")}], budget=${budgetLabel}, party=${input.partySize}, preferences=[${input.preferences.join(", ") || "none"}], dietary=[${dietaryTags.join(", ") || "none"}].`,
     "Write a concise, warm 1-2 sentence reasoning mentioning why these dishes fit.",
+    `MENU: ${JSON.stringify(menu)}`,
+  ].join("\n");
+}
+
+function buildComboPrompt(
+  input: AssistantRequest,
+  kitchenName: string,
+  candidates: RecommendedDish[],
+  budgetDescription: string,
+  dietaryTags: readonly string[],
+): string {
+  const menu = candidates.map((d) => ({
+    id: d.id,
+    name: d.name,
+    role: classifyDishRole(d),
+    category: d.categoryName ?? undefined,
+    price_ngn: Math.round(d.priceKobo / 100),
+    rating: d.rating,
+    tags: d.tags.slice(0, 4),
+  }));
+
+  return [
+    `You are Eat Easy's meal combo planner. Build a balanced full meal combo (2 to 4 complementary dishes: main + side/dessert/drink) strictly from ${kitchenName}'s MENU using exact id strings.`,
+    `Customer: moods=[${input.moods.join(", ")}], total_combo_budget=${budgetDescription}, party=${input.partySize}, preferences=[${input.preferences.join(", ") || "none"}], dietary=[${dietaryTags.join(", ") || "none"}].`,
+    "Keep the combined price reasonable for the combo budget and explain how the courses complement each other in 1-2 sentences.",
     `MENU: ${JSON.stringify(menu)}`,
   ].join("\n");
 }
@@ -119,7 +157,12 @@ export async function generateRecommendation(rawInput: AssistantRequest): Promis
   if (!burstLimit.ok) return { ok: false, error: burstLimit.message };
   if (!dailyLimit.ok) return { ok: false, error: dailyLimit.message };
 
-  const catalog = await getCatalogIndex();
+  const supabase = await createClient();
+  const [catalog, profileRes] = await Promise.all([
+    getCatalogIndex(),
+    supabase.from("profiles").select("allergens, dietary_tags").eq("id", user.id).maybeSingle(),
+  ]);
+
   if (input.restaurantId && !catalog.restaurantById.has(input.restaurantId)) {
     return { ok: false, error: "Selected restaurant not found." };
   }
@@ -131,34 +174,122 @@ export async function generateRecommendation(rawInput: AssistantRequest): Promis
     return { ok: false, error: "No available dishes match right now." };
   }
 
-  const ranked = scoreDishes(available, input);
-  const candidates = ranked.slice(0, 60);
-  const candidateById = new Map(candidates.map((d) => [d.id, d]));
+  const userAllergens = sanitizeAllergens(profileRes.data?.allergens);
+  const userDietaryTags = sanitizeDietaryTags(profileRes.data?.dietary_tags);
 
-  let chosenDishes: RecommendedDish[] = [];
-  let reasoning = "";
+  let pool = available;
+  let excludedAllergenCount = 0;
+  if (input.applyAllergens && userAllergens.length > 0) {
+    const filtered = filterSafeDishes(available, { allergens: userAllergens, dietaryTags: userDietaryTags });
+    pool = filtered.safe;
+    excludedAllergenCount = filtered.excludedAllergenCount;
 
-  if (isGeminiConfigured()) {
-    try {
-      const ai = await askGeminiJson(buildPrompt(input, candidates), GEMINI_RESPONSE_SCHEMA, geminiPickSchema);
-      const seen = new Set<string>();
-      for (const id of ai.item_ids) {
-        const dish = candidateById.get(id);
-        if (dish && !seen.has(id)) {
-          seen.add(id);
-          chosenDishes.push(dish);
-          if (chosenDishes.length >= 6) break;
-        }
-      }
-      reasoning = ai.reasoning;
-    } catch (err) {
-      console.warn("[assistant] Gemini unavailable, using deterministic scorer:", err instanceof Error ? err.message : err);
+    if (pool.length === 0) {
+      return {
+        ok: false,
+        error:
+          "All available dishes here conflict with your saved allergens. Try another kitchen or update your dietary guardrails.",
+      };
     }
   }
 
-  if (chosenDishes.length === 0) {
-    chosenDishes = ranked.slice(0, 6);
-    reasoning = buildFallbackReasoning(input, chosenDishes);
+  let chosenDishes: RecommendedDish[] = [];
+  let reasoning = "";
+  let savedRestaurantId: string | null = input.restaurantId ?? null;
+
+  if (input.mode === "combo") {
+    const comboBudget =
+      COMBO_BUDGET_OPTIONS.find((b) => b.id === input.budget) ?? COMBO_BUDGET_OPTIONS[3];
+    const fallbackCombo = buildDeterministicCombo(pool, {
+      budgetMaxKobo: comboBudget.maxKobo,
+      partySize: input.partySize,
+      moods: input.moods,
+      preferences: input.preferences,
+      restaurantId: input.restaurantId,
+    });
+
+    if (!fallbackCombo) {
+      return { ok: false, error: "We couldn't assemble a combo right now. Try selecting All kitchens." };
+    }
+
+    const kitchenPool = pool
+      .filter((d) => d.restaurant.id === fallbackCombo.restaurant.id)
+      .slice(0, 45);
+    const kitchenById = new Map(kitchenPool.map((d) => [d.id, d]));
+    savedRestaurantId = fallbackCombo.restaurant.id;
+
+    if (isGeminiConfigured() && kitchenPool.length >= 2) {
+      try {
+        const ai = await askGeminiJson(
+          buildComboPrompt(
+            input,
+            fallbackCombo.restaurant.name,
+            kitchenPool,
+            comboBudget.description,
+            userDietaryTags,
+          ),
+          GEMINI_RESPONSE_SCHEMA,
+          geminiPickSchema,
+        );
+        const seen = new Set<string>();
+        for (const id of ai.item_ids) {
+          const dish = kitchenById.get(id);
+          if (dish && !seen.has(id)) {
+            seen.add(id);
+            chosenDishes.push(dish);
+            if (chosenDishes.length >= 4) break;
+          }
+        }
+        if (chosenDishes.length >= 2) {
+          reasoning = ai.reasoning;
+        } else {
+          chosenDishes = [];
+        }
+      } catch (err) {
+        console.warn(
+          "[assistant] Gemini combo unavailable, using deterministic combo:",
+          err instanceof Error ? err.message : err,
+        );
+      }
+    }
+
+    if (chosenDishes.length === 0) {
+      chosenDishes = fallbackCombo.dishes;
+      const totalFormatted = formatMoney(fallbackCombo.totalKobo, fallbackCombo.restaurant.currency);
+      const safetyNote = excludedAllergenCount > 0 ? " Screened for your saved allergens." : "";
+      reasoning = `A ${chosenDishes.length}-dish meal combo from ${fallbackCombo.restaurant.name} totalling ${totalFormatted}, balanced across courses for ${input.moods.slice(0, 2).join(" & ").toLowerCase()} vibes.${safetyNote}`;
+    }
+  } else {
+    const ranked = scoreDishes(pool, input);
+    const candidates = ranked.slice(0, 60);
+    const candidateById = new Map(candidates.map((d) => [d.id, d]));
+
+    if (isGeminiConfigured()) {
+      try {
+        const ai = await askGeminiJson(
+          buildPicksPrompt(input, candidates, userDietaryTags),
+          GEMINI_RESPONSE_SCHEMA,
+          geminiPickSchema,
+        );
+        const seen = new Set<string>();
+        for (const id of ai.item_ids) {
+          const dish = candidateById.get(id);
+          if (dish && !seen.has(id)) {
+            seen.add(id);
+            chosenDishes.push(dish);
+            if (chosenDishes.length >= 6) break;
+          }
+        }
+        reasoning = ai.reasoning;
+      } catch (err) {
+        console.warn("[assistant] Gemini unavailable, using deterministic scorer:", err instanceof Error ? err.message : err);
+      }
+    }
+
+    if (chosenDishes.length === 0) {
+      chosenDishes = ranked.slice(0, 6);
+      reasoning = buildFallbackReasoning(input, chosenDishes, excludedAllergenCount);
+    }
   }
 
   const admin = createAdminClient();
@@ -166,7 +297,8 @@ export async function generateRecommendation(rawInput: AssistantRequest): Promis
     .from("recommendations")
     .insert({
       user_id: user.id,
-      restaurant_id: input.restaurantId ?? null,
+      mode: input.mode,
+      restaurant_id: savedRestaurantId,
       moods: input.moods,
       budget: input.budget,
       party_size: input.partySize,
@@ -188,13 +320,14 @@ export async function generateRecommendation(rawInput: AssistantRequest): Promis
     ok: true,
     recommendation: {
       id: saved.id,
+      mode: input.mode,
       moods: input.moods,
       budget: input.budget,
       partySize: input.partySize,
       preferences: input.preferences,
       reasoning,
       createdAt: saved.created_at,
-      restaurantName: input.restaurantId ? (catalog.restaurantById.get(input.restaurantId)?.name ?? null) : null,
+      restaurantName: savedRestaurantId ? (catalog.restaurantById.get(savedRestaurantId)?.name ?? null) : null,
       dishes: chosenDishes,
     },
   };

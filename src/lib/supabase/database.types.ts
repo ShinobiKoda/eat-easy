@@ -604,8 +604,10 @@ export type Database = {
       }
       profiles: {
         Row: {
+          allergens: string[]
           avatar_url: string | null
           created_at: string
+          dietary_tags: string[]
           email: string
           full_name: string | null
           id: string
@@ -615,8 +617,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          allergens?: string[]
           avatar_url?: string | null
           created_at?: string
+          dietary_tags?: string[]
           email: string
           full_name?: string | null
           id: string
@@ -625,8 +629,10 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          allergens?: string[]
           avatar_url?: string | null
           created_at?: string
+          dietary_tags?: string[]
           email?: string
           full_name?: string | null
           id?: string
@@ -661,6 +667,7 @@ export type Database = {
           created_at: string
           id: string
           menu_item_ids: string[]
+          mode: string
           moods: string[]
           party_size: string
           preferences: string[]
@@ -674,6 +681,7 @@ export type Database = {
           created_at?: string
           id?: string
           menu_item_ids?: string[]
+          mode?: string
           moods?: string[]
           party_size: string
           preferences?: string[]
@@ -686,6 +694,7 @@ export type Database = {
           created_at?: string
           id?: string
           menu_item_ids?: string[]
+          mode?: string
           moods?: string[]
           party_size?: string
           preferences?: string[]
@@ -1158,8 +1167,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: {
+          allergens: string[]
           avatar_url: string | null
           created_at: string
+          dietary_tags: string[]
           email: string
           full_name: string | null
           id: string

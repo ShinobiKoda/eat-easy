@@ -1,5 +1,11 @@
 import "server-only";
 
+import {
+  sanitizeAllergens,
+  sanitizeDietaryTags,
+  type AllergenId,
+  type DietaryId,
+} from "@/features/dietary/constants";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,6 +25,8 @@ export type ProfilePageData = {
     avatarUrl: string | null;
     role: "customer" | "staff" | "admin";
     createdAt: string;
+    allergens: AllergenId[];
+    dietaryTags: DietaryId[];
   };
   hasPassword: boolean;
   providers: string[];
@@ -57,7 +65,7 @@ export async function getProfilePageData(): Promise<ProfilePageData> {
   const [profileRes, authRes, addresses, ordersRes, couponsRes, redemptionsRes] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, email, full_name, phone, avatar_url, role, created_at")
+      .select("id, email, full_name, phone, avatar_url, role, created_at, allergens, dietary_tags")
       .eq("id", user.id)
       .single(),
     supabase.auth.getUser(),
@@ -103,6 +111,8 @@ export async function getProfilePageData(): Promise<ProfilePageData> {
       avatarUrl: p.avatar_url,
       role: p.role,
       createdAt: p.created_at,
+      allergens: sanitizeAllergens(p.allergens),
+      dietaryTags: sanitizeDietaryTags(p.dietary_tags),
     },
     hasPassword,
     providers,

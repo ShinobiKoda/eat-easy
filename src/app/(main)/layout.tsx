@@ -5,6 +5,7 @@ import { SidebarAccount } from "@/components/shell/sidebar-account";
 import { TopBar, TopBarFallback } from "@/components/shell/top-bar";
 import { TopBarStatus } from "@/components/shell/top-bar-status";
 import { CartButton } from "@/features/cart/components/cart-button";
+import { DietarySync } from "@/features/dietary/components/dietary-sync";
 import { FavoritesSync } from "@/features/favorites/components/favorites-sync";
 import { OrderNotifications } from "@/features/orders/components/order-notifications";
 
@@ -16,6 +17,9 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       </Suspense>
       <Suspense fallback={null}>
         <FavoritesSync />
+      </Suspense>
+      <Suspense fallback={null}>
+        <DietarySync />
       </Suspense>
       <Sidebar>
         <Suspense fallback={<SidebarSkeleton />}>

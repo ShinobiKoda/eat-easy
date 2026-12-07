@@ -184,6 +184,7 @@ export type CatalogDish = {
   cuisine: string | null;
   isAvailable: boolean;
   categoryId: string | null;
+  categoryName?: string | null;
   restaurant: {
     id: string;
     slug: string;
@@ -209,6 +210,7 @@ export async function getCatalogIndex(): Promise<CatalogIndex> {
   const restaurantById = new Map(restaurants.map((r) => [r.id, r]));
 
   for (const menu of menus) {
+    const catNameById = new Map(menu.categories.map((c) => [c.id, c.name]));
     for (const item of menu.items) {
       const dish: CatalogDish = {
         id: item.id,
@@ -224,6 +226,7 @@ export async function getCatalogIndex(): Promise<CatalogIndex> {
         cuisine: item.cuisine,
         isAvailable: item.isAvailable,
         categoryId: item.categoryId,
+        categoryName: item.categoryId ? (catNameById.get(item.categoryId) ?? null) : null,
         restaurant: {
           id: menu.restaurant.id,
           slug: menu.restaurant.slug,
