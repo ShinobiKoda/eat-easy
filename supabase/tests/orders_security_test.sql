@@ -35,6 +35,10 @@ insert into public.coupons (code, kind, description, percent_off, max_discount_k
 values ('EATEASY10', 'promo', '10% off test', 10, 500000, now() + interval '1 day')
 on conflict (code) do nothing;
 
+create temp table alice_coupon on commit drop as
+select code from public.coupons where user_id = '11111111-1111-1111-1111-111111111111' and kind = 'welcome' limit 1;
+grant select on alice_coupon to authenticated;
+
 -- ── Act as Alice ────────────────────────────────────────────────────────────
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
@@ -110,7 +114,7 @@ select is((select count(*)::int from public.orders), 0, 'users cannot read other
 select throws_ok(
   $$ select public.quote_order((select restaurant_id from fx),
        jsonb_build_array(jsonb_build_object('menu_item_id', (select item_id from fx), 'quantity', 1)),
-       (select code from public.coupons where kind = 'welcome' limit 1)) $$,
+       (select code from alice_coupon)) $$,
   'P0001', null, 'users cannot use someone else''s coupon');
 
 -- ── Payment confirmation (server / service role) ───────────────────────────

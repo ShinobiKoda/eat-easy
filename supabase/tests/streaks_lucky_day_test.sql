@@ -43,7 +43,7 @@ select is(
 );
 
 select throws_ok(
-  $$ select public.set_lucky_day(((select dow from cur_wat_day) + 1) % 7) $$,
+  $$ select public.set_lucky_day((((select dow from cur_wat_day) + 1) % 7)::smallint) $$,
   'P0001',
   'You can change your Lucky Day once every 30 days',
   'set_lucky_day enforces 30-day change cooldown'
