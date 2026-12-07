@@ -63,9 +63,6 @@ export async function getQuote(input: CheckoutInput): Promise<Result<{ quote: Qu
 export async function placeOrder(input: CheckoutInput): Promise<Result<{ paymentUrl: string; orderId: string }>> {
   const parsed = checkoutInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid cart" };
-  if (!isPaystackConfigured()) {
-    return { ok: false, error: "Payments aren't set up yet. Add your Paystack keys to .env.local." };
-  }
 
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Please log in to continue." };
@@ -87,6 +84,27 @@ export async function placeOrder(input: CheckoutInput): Promise<Result<{ payment
   if (error) return friendly(error, couponCode);
 
   const admin = createAdminClient();
+  // Fully discounted (₦0) orders bypass Paystack (which rejects zero-amount transactions).
+  if (order.total_kobo === 0) {
+    const { error: markError } = await admin.rpc("mark_order_paid", {
+      p_reference: order.reference,
+      p_amount_kobo: 0,
+      p_currency: order.currency,
+      p_channel: "coupon",
+    });
+    if (markError) {
+      console.error("[checkout] free order confirmation failed", markError);
+      await admin.rpc("mark_order_payment_failed", { p_reference: order.reference });
+      return { ok: false, error: "Couldn't confirm this free order. Please try again." };
+    }
+    return { ok: true, paymentUrl: `/orders/${order.id}`, orderId: order.id };
+  }
+
+  if (!isPaystackConfigured()) {
+    await admin.rpc("mark_order_payment_failed", { p_reference: order.reference });
+    return { ok: false, error: "Payments aren't set up yet. Add your Paystack keys to .env.local." };
+  }
+
   try {
     const tx = await initializeTransaction({
       email: user.email,

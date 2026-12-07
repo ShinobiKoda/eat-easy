@@ -49,3 +49,7 @@ legacy/dist
 # supabase local
 supabase/.branches
 supabase/.temp
+
+# playwright
+/playwright-report/
+/test-results/
