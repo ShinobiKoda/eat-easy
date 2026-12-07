@@ -1,7 +1,6 @@
 "use client";
 
 import { clsx } from "clsx";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
@@ -9,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { DishImage } from "@/components/ui/dish-image";
 import { FormMessage } from "@/components/ui/field";
 import { Quantity } from "@/components/ui/quantity";
+import { EmptyCartIcon } from "@/features/cart/components/empty-cart-icon";
 import { cart, cartTotals, useCart } from "@/features/cart/store";
 import { AddressForm } from "@/features/profile/components/address-form";
 import type { SavedAddress } from "@/features/profile/data";
@@ -243,10 +243,11 @@ export function CheckoutView({
 
   if (!c.restaurant || c.lines.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-3xl bg-surface p-12 text-center shadow-sm ring-1 ring-line">
-        <Image src="/images/cart-img.png" alt="" width={140} height={140} />
+      <div className="flex flex-col items-center gap-3 rounded-3xl bg-surface p-12 text-center shadow-sm ring-1 ring-line">
+        <EmptyCartIcon className="mb-1" />
         <p className="text-lg font-semibold">Your cart is empty</p>
-        <Link href="/restaurants" className="font-semibold text-accent hover:underline">Browse restaurants</Link>
+        <p className="max-w-sm text-sm text-fg-muted">Add dishes from any kitchen to check out.</p>
+        <Link href="/restaurants" className="mt-1 font-semibold text-accent hover:underline">Browse restaurants</Link>
       </div>
     );
   }

@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { DishImage } from "@/components/ui/dish-image";
 import Link from "next/link";
 import { Quantity } from "@/components/ui/quantity";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { formatMoney } from "@/lib/money";
 import { cart, cartTotals, useCart } from "../store";
+import { EmptyCartIcon } from "./empty-cart-icon";
 
 export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const c = useCart();
@@ -24,10 +24,11 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
       </header>
 
       {c.lines.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-          <Image src="/images/cart-img.png" alt="" width={140} height={140} />
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+          <EmptyCartIcon className="mb-1" />
           <p className="font-semibold">Your cart is empty</p>
-          <Link href="/restaurants" onClick={onClose} className="font-semibold text-accent hover:underline">
+          <p className="max-w-xs text-sm text-fg-muted">Add dishes from any kitchen to get started.</p>
+          <Link href="/restaurants" onClick={onClose} className="mt-1 font-semibold text-accent hover:underline">
             Browse restaurants
           </Link>
         </div>
