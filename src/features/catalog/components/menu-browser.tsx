@@ -2,15 +2,18 @@
 
 import { clsx } from "clsx";
 import Link from "next/link";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { DishImage } from "@/components/ui/dish-image";
+import { Pagination } from "@/components/ui/pagination";
 import { StaggerGrid, StaggerItem } from "@/components/ui/stagger";
 import { CartDrawer } from "@/features/cart/components/cart-drawer";
 import { cartTotals, useCart } from "@/features/cart/store";
+import { FavoriteButton } from "@/features/favorites/components/favorite-button";
 import { formatMoney } from "@/lib/money";
 import type { Menu, MenuItem } from "../data";
 
 type SortMode = "popular" | "rating" | "price_asc" | "price_desc";
+const MENU_PAGE_SIZE = 12;
 
 export function MenuBrowser({ menu }: { menu: Menu }) {
   const { restaurant, categories, items } = menu;
@@ -18,8 +21,10 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState<string | null>(null);
   const [sort, setSort] = useState<SortMode>("popular");
+  const [page, setPage] = useState(1);
   const [cartOpen, setCartOpen] = useState(false);
   const deferredQuery = useDeferredValue(query);
+  const menuTopRef = useRef<HTMLDivElement>(null);
 
   const tags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -51,6 +56,18 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
     return [...filtered].sort((a, b) => b.priceKobo - a.priceKobo);
   }, [items, category, tag, deferredQuery, sort]);
 
+  const totalPages = Math.max(1, Math.ceil(visible.length / MENU_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedVisible = useMemo(
+    () => visible.slice((safePage - 1) * MENU_PAGE_SIZE, safePage * MENU_PAGE_SIZE),
+    [visible, safePage],
+  );
+
+  function changePage(nextPage: number) {
+    setPage(nextPage);
+    menuTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   const c = useCart();
   const totals = cartTotals(c);
   const cartIsHere = c.restaurant?.id === restaurant.id && totals.count > 0;
@@ -65,6 +82,7 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
 
   return (
     <>
+      <div ref={menuTopRef} className="scroll-mt-[84px]" />
       <div className="sticky top-[76px] z-20 -mx-5 flex flex-col gap-3 bg-canvas/90 px-5 py-3 backdrop-blur-lg">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div role="tablist" aria-label="Categories" className="flex gap-2 overflow-x-auto pb-0.5">
@@ -74,7 +92,10 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
                 role="tab"
                 aria-selected={category === cat.id}
                 className={chip(category === cat.id)}
-                onClick={() => setCategory(cat.id)}
+                onClick={() => {
+                  setCategory(cat.id);
+                  setPage(1);
+                }}
               >
                 {cat.name}
               </button>
@@ -87,7 +108,10 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
               <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search dishes…"
                 className="h-11 w-full rounded-full bg-surface px-4 text-sm ring-1 ring-line outline-none placeholder:text-fg-subtle focus:ring-2 focus:ring-plum-300"
               />
@@ -97,7 +121,10 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
               <span className="sr-only">Sort dishes</span>
               <select
                 value={sort}
-                onChange={(e) => setSort(e.target.value as SortMode)}
+                onChange={(e) => {
+                  setSort(e.target.value as SortMode);
+                  setPage(1);
+                }}
                 className="h-11 rounded-full bg-surface px-4 text-sm font-semibold text-fg ring-1 ring-line outline-none focus:ring-2 focus:ring-plum-300"
               >
                 <option value="popular">Popular</option>
@@ -114,7 +141,10 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
             <button
               key={t}
               aria-pressed={tag === t}
-              onClick={() => setTag(tag === t ? null : t)}
+              onClick={() => {
+                setTag(tag === t ? null : t);
+                setPage(1);
+              }}
               className={clsx(
                 "shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition",
                 tag === t
@@ -134,17 +164,28 @@ export function MenuBrowser({ menu }: { menu: Menu }) {
       {visible.length === 0 ? (
         <p className="py-20 text-center text-fg-subtle">No dishes match. Try a different search or filter.</p>
       ) : (
-        <StaggerGrid
-          as="ul"
-          replayKey={`${category}|${tag}|${deferredQuery}|${sort}`}
-          className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {visible.map((item) => (
-            <StaggerItem as="li" key={item.id}>
-              <DishCard item={item} restaurantSlug={restaurant.slug} currency={restaurant.currency} />
-            </StaggerItem>
-          ))}
-        </StaggerGrid>
+        <>
+          <StaggerGrid
+            as="ul"
+            replayKey={`${category}|${tag}|${deferredQuery}|${sort}|${safePage}`}
+            className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {pagedVisible.map((item) => (
+              <StaggerItem as="li" key={item.id}>
+                <DishCard item={item} restaurantSlug={restaurant.slug} currency={restaurant.currency} />
+              </StaggerItem>
+            ))}
+          </StaggerGrid>
+          <Pagination
+            page={safePage}
+            totalPages={totalPages}
+            totalItems={visible.length}
+            pageSize={MENU_PAGE_SIZE}
+            itemLabel="dish"
+            onPageChange={changePage}
+            className="mt-6"
+          />
+        </>
       )}
 
       {cartIsHere && (
@@ -179,52 +220,57 @@ function DishCard({
   const firstTag = item.tags.find((t) => t !== item.cuisine) ?? item.cuisine;
 
   return (
-    <Link
-      href={`/restaurants/${restaurantSlug}/${item.slug}`}
-      className={clsx(
-        "group flex h-full w-full flex-col overflow-hidden rounded-3xl bg-surface text-left shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg",
-        !item.isAvailable && "opacity-70",
-      )}
-    >
-      <div className="skeleton relative aspect-[4/3] w-full overflow-hidden">
-        {item.imageUrl && (
-          <DishImage
-            src={item.imageUrl}
-            alt={item.name}
-            fill
-            sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
-            className="object-cover transition duration-500 group-hover:scale-105"
-          />
+    <div className="relative h-full">
+      <Link
+        href={`/restaurants/${restaurantSlug}/${item.slug}`}
+        className={clsx(
+          "group flex h-full w-full flex-col overflow-hidden rounded-3xl bg-surface text-left shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg",
+          !item.isAvailable && "opacity-70",
         )}
-        <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-ink-900/75 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md">
-          <span className="text-brand-400" aria-hidden>★</span>
-          {item.rating.toFixed(1)}
-        </span>
-        {!item.isAvailable ? (
-          <span className="absolute top-3 left-3 rounded-full bg-ink-900/80 px-3 py-1 text-xs font-semibold text-white">
-            Sold out
+      >
+        <div className="skeleton relative aspect-[4/3] w-full overflow-hidden">
+          {item.imageUrl && (
+            <DishImage
+              src={item.imageUrl}
+              alt={item.name}
+              fill
+              sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
+              className="object-cover transition duration-500 group-hover:scale-105"
+            />
+          )}
+          <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-ink-900/75 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md">
+            <span className="text-brand-400" aria-hidden>★</span>
+            {item.rating.toFixed(1)}
           </span>
-        ) : (
-          firstTag && (
-            <span className="absolute top-3 left-3 rounded-full bg-ink-900/70 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
-              {firstTag}
+          {!item.isAvailable ? (
+            <span className="absolute top-3 left-3 rounded-full bg-ink-900/80 px-3 py-1 text-xs font-semibold text-white">
+              Sold out
             </span>
-          )
-        )}
-      </div>
-      <div className="flex flex-1 flex-col gap-2 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="font-display font-bold text-fg transition group-hover:text-accent">{item.name}</h3>
-          <span className="shrink-0 font-bold text-accent tabular-nums">{formatMoney(item.priceKobo, currency)}</span>
+          ) : (
+            firstTag && (
+              <span className="absolute top-3 left-3 rounded-full bg-ink-900/70 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                {firstTag}
+              </span>
+            )
+          )}
         </div>
-        {item.description && <p className="line-clamp-2 text-sm text-fg-muted">{item.description}</p>}
-        <p className="mt-auto flex items-center justify-between pt-2 text-xs text-fg-subtle">
-          <span>{item.reviewCount} reviews</span>
-          <span className="font-semibold text-accent opacity-0 transition group-hover:opacity-100">
-            Customize →
-          </span>
-        </p>
+        <div className="flex flex-1 flex-col gap-2 p-5">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="font-display font-bold text-fg transition group-hover:text-accent">{item.name}</h3>
+            <span className="shrink-0 font-bold text-accent tabular-nums">{formatMoney(item.priceKobo, currency)}</span>
+          </div>
+          {item.description && <p className="line-clamp-2 text-sm text-fg-muted">{item.description}</p>}
+          <p className="mt-auto flex items-center justify-between pt-2 text-xs text-fg-subtle">
+            <span>{item.reviewCount} reviews</span>
+            <span className="font-semibold text-accent opacity-0 transition group-hover:opacity-100">
+              Customize →
+            </span>
+          </p>
+        </div>
+      </Link>
+      <div className="absolute top-3 right-3 z-10">
+        <FavoriteButton kind="dish" targetId={item.id} label={item.name} variant="overlay" />
       </div>
-    </Link>
+    </div>
   );
 }

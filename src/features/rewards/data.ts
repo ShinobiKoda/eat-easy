@@ -1,8 +1,11 @@
 import "server-only";
 
 import { requireUser } from "@/lib/auth";
+import { paginateMeta } from "@/lib/pagination";
 import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
+
+export const TX_PAGE_SIZE = 10;
 
 export const WEEKLY_MILESTONES = [
   { threshold: 15, percent: 5 },
@@ -60,6 +63,10 @@ export type RewardsPageData = {
   activeCoupons: RewardCoupon[];
   pastCoupons: RewardCoupon[];
   transactions: RewardTransaction[];
+  txTotal: number;
+  txPage: number;
+  txTotalPages: number;
+  txPageSize: number;
 };
 
 /** Matches Postgres `date_trunc('week', now())` (Monday 00:00 UTC). */
@@ -107,11 +114,13 @@ export async function getWelcomeOffer(): Promise<WelcomeOffer> {
   };
 }
 
-export async function getRewardsPageData(): Promise<RewardsPageData> {
+export async function getRewardsPageData({ txPage = 1 }: { txPage?: number } = {}): Promise<RewardsPageData> {
   const user = await requireUser();
   const supabase = await createClient();
   const nowMs = Date.now();
   const weekStartIso = currentIsoWeekStartUtc().toISOString();
+  const initialFrom = (Math.max(1, txPage) - 1) * TX_PAGE_SIZE;
+  const initialTo = initialFrom + TX_PAGE_SIZE - 1;
 
   const [accountRes, tiersRes, txRes, couponsRes, redemptionsRes, weeklyRes] = await Promise.all([
     supabase
@@ -126,10 +135,10 @@ export async function getRewardsPageData(): Promise<RewardsPageData> {
       .order("sort_order"),
     supabase
       .from("reward_transactions")
-      .select("id, kind, points, description, order_id, created_at")
+      .select("id, kind, points, description, order_id, created_at", { count: "exact" })
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .limit(30),
+      .range(initialFrom, initialTo),
     supabase
       .from("coupons")
       .select(
@@ -152,6 +161,20 @@ export async function getRewardsPageData(): Promise<RewardsPageData> {
   if (couponsRes.error) throw couponsRes.error;
   if (redemptionsRes.error) throw redemptionsRes.error;
   if (weeklyRes.error) throw weeklyRes.error;
+
+  const txTotal = txRes.count ?? 0;
+  const txMeta = paginateMeta(txTotal, txPage, TX_PAGE_SIZE);
+  let txRows = txRes.data;
+  if (txTotal > 0 && txMeta.page !== Math.max(1, txPage)) {
+    const clamped = await supabase
+      .from("reward_transactions")
+      .select("id, kind, points, description, order_id, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .range(txMeta.from, txMeta.to);
+    if (clamped.error) throw clamped.error;
+    txRows = clamped.data;
+  }
 
   const redeemedIds = new Set(redemptionsRes.data.map((r) => r.coupon_id));
 
@@ -196,7 +219,7 @@ export async function getRewardsPageData(): Promise<RewardsPageData> {
     })),
     activeCoupons,
     pastCoupons,
-    transactions: txRes.data.map((tx) => ({
+    transactions: txRows.map((tx) => ({
       id: tx.id,
       kind: tx.kind as RewardTransaction["kind"],
       points: tx.points,
@@ -204,6 +227,10 @@ export async function getRewardsPageData(): Promise<RewardsPageData> {
       orderId: tx.order_id,
       createdAt: tx.created_at,
     })),
+    txTotal: txMeta.total,
+    txPage: txMeta.page,
+    txTotalPages: txMeta.totalPages,
+    txPageSize: txMeta.pageSize,
   };
 }
 

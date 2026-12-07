@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { CookingLoader } from "@/components/ui/cooking-loader";
 import { FormMessage } from "@/components/ui/field";
+import { Pagination } from "@/components/ui/pagination";
+import { buildPageHref } from "@/lib/pagination";
 import { deleteRecommendation, generateRecommendation } from "../actions";
 import type { AssistantRestaurantOption, SavedRecommendation } from "../data";
 import {
@@ -25,10 +27,23 @@ const PARTY_LABEL = new Map<string, string>(PARTY_OPTIONS.map((p) => [p.id, p.la
 type Props = {
   restaurants: AssistantRestaurantOption[];
   history: SavedRecommendation[];
+  historyTotal: number;
+  historyPage: number;
+  historyTotalPages: number;
+  historyPageSize: number;
+  initialTab?: "wizard" | "history";
 };
 
-export function AssistantWorkspace({ restaurants, history }: Props) {
-  const [tab, setTab] = useState<"wizard" | "history">("wizard");
+export function AssistantWorkspace({
+  restaurants,
+  history,
+  historyTotal,
+  historyPage,
+  historyTotalPages,
+  historyPageSize,
+  initialTab = "wizard",
+}: Props) {
+  const [tab, setTab] = useState<"wizard" | "history">(initialTab);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
   const [moods, setMoods] = useState<string[]>([]);
@@ -141,7 +156,7 @@ export function AssistantWorkspace({ restaurants, history }: Props) {
               : "bg-surface text-fg-muted ring-1 ring-line hover:text-fg",
           )}
         >
-          Saved history ({history.length})
+          Saved history ({historyTotal})
         </button>
       </div>
 
@@ -324,7 +339,7 @@ export function AssistantWorkspace({ restaurants, history }: Props) {
                         className={clsx(
                           "flex items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold transition",
                           selected
-                            ? "border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-500 dark:bg-brand-500/15 dark:text-brand-300"
+                            ? "border-brand-500 bg-brand-50 text-brand-600 ring-1 ring-brand-500 dark:bg-brand-500/15 dark:text-brand-400"
                             : "border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg disabled:opacity-45",
                         )}
                       >
@@ -480,6 +495,16 @@ export function AssistantWorkspace({ restaurants, history }: Props) {
               );
             })
           )}
+          <Pagination
+            page={historyPage}
+            totalPages={historyTotalPages}
+            totalItems={historyTotal}
+            pageSize={historyPageSize}
+            itemLabel="pick"
+            hrefForPage={(nextPage) =>
+              buildPageHref("/assistant", { tab: "history", page: nextPage })
+            }
+          />
         </div>
       )}
     </div>

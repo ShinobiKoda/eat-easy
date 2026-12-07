@@ -22,6 +22,7 @@ function navFor(user: SidebarUser): { title: string; items: NavItem[] }[] {
     ? [
         { href: "/home", label: "Home", icon: "home" },
         { href: "/restaurants", label: "Restaurants", icon: "store" },
+        { href: "/favorites", label: "Favorites", icon: "heart" },
         { href: "/assistant", label: "Assistant", icon: "sparkles" },
         { href: "/orders", label: "My orders", icon: "receipt" },
         { href: "/rewards", label: "Rewards", icon: "gift" },
@@ -108,7 +109,7 @@ export function SidebarPanel({ user }: { user: SidebarUser }) {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:none]">
+      <nav className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {groups.map((g) => (
           <div key={g.title} className="mt-4 first:mt-1">
             <p className="px-3 pb-2 text-[11px] font-bold tracking-[0.14em] text-white/35 uppercase md:collapsed:sr-only">{g.title}</p>

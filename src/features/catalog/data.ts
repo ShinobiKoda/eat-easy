@@ -169,3 +169,72 @@ export async function getDish(restaurantSlug: string, dishSlug: string): Promise
     related,
   };
 }
+
+export type CatalogDish = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+  priceKobo: number;
+  rating: number;
+  reviewCount: number;
+  tags: string[];
+  ingredients: string[];
+  cuisine: string | null;
+  isAvailable: boolean;
+  categoryId: string | null;
+  restaurant: {
+    id: string;
+    slug: string;
+    name: string;
+    currency: string;
+  };
+};
+
+export type CatalogIndex = {
+  restaurants: Restaurant[];
+  restaurantById: Map<string, Restaurant>;
+  allDishes: CatalogDish[];
+  dishById: Map<string, CatalogDish>;
+};
+
+/** Loads all active restaurants and their cached menus for server-side search, favorites, and assistant matching. */
+export async function getCatalogIndex(): Promise<CatalogIndex> {
+  const restaurants = await getRestaurants();
+  const menus = (await Promise.all(restaurants.map((r) => getMenu(r.slug)))).filter((m) => m !== null);
+
+  const allDishes: CatalogDish[] = [];
+  const dishById = new Map<string, CatalogDish>();
+  const restaurantById = new Map(restaurants.map((r) => [r.id, r]));
+
+  for (const menu of menus) {
+    for (const item of menu.items) {
+      const dish: CatalogDish = {
+        id: item.id,
+        slug: item.slug,
+        name: item.name,
+        description: item.description,
+        imageUrl: item.imageUrl,
+        priceKobo: item.priceKobo,
+        rating: item.rating,
+        reviewCount: item.reviewCount,
+        tags: item.tags,
+        ingredients: item.ingredients,
+        cuisine: item.cuisine,
+        isAvailable: item.isAvailable,
+        categoryId: item.categoryId,
+        restaurant: {
+          id: menu.restaurant.id,
+          slug: menu.restaurant.slug,
+          name: menu.restaurant.name,
+          currency: menu.restaurant.currency,
+        },
+      };
+      allDishes.push(dish);
+      dishById.set(dish.id, dish);
+    }
+  }
+
+  return { restaurants, restaurantById, allDishes, dishById };
+}

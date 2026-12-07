@@ -8,6 +8,7 @@ import { confirmPayment } from "@/features/orders/confirm-payment";
 import { LiveOrderUpdates } from "@/features/orders/components/live-order-updates";
 import { CookingLoader, CookingScreen } from "@/components/ui/cooking-loader";
 import { AwaitingPayment, PendingPaymentActions } from "@/features/orders/components/order-actions";
+import { ReorderButton } from "@/features/orders/components/reorder-button";
 import { StatusBadge } from "@/features/orders/components/status-badge";
 import { getMyOrder, STATUS_LABEL, type OrderDetail, type OrderStatus } from "@/features/orders/data";
 import { requireUser } from "@/lib/auth";
@@ -82,7 +83,10 @@ function OrderView({ order, returning, pointsEarned }: { order: OrderDetail; ret
             <p className="text-sm text-fg-subtle">{order.restaurants?.name} · {dateFmt.format(new Date(order.created_at))}</p>
             <h1 className="font-display text-2xl font-bold">{STATUS_LABEL[order.status]}</h1>
           </div>
-          <StatusBadge status={order.status} />
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={order.status} />
+            <ReorderButton orderId={order.id} label="Order again" />
+          </div>
         </div>
 
         {order.status === "pending_payment" &&

@@ -1,9 +1,11 @@
 import { clsx } from "clsx";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Pagination } from "@/components/ui/pagination";
 import { RoleSelect } from "@/features/admin/components/role-select";
 import { card, Skeleton } from "@/features/admin/components/ui";
-import { getAdminUsers } from "@/features/admin/data";
+import { getAdminUsers, USERS_PAGE_SIZE } from "@/features/admin/data";
+import { buildPageHref, parsePage } from "@/lib/pagination";
 
 export const metadata: Metadata = { title: "Users · Admin" };
 
@@ -20,7 +22,8 @@ const dateFmt = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" });
 async function Users({ searchParams }: { searchParams: PageProps<"/admin/users">["searchParams"] }) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 60) : "";
-  const { users, meId } = await getAdminUsers(q || undefined);
+  const requestedPage = parsePage(sp.page);
+  const { users, meId, total, page, totalPages } = await getAdminUsers({ q: q || undefined, page: requestedPage });
 
   return (
     <div className="flex flex-col gap-4">
@@ -62,6 +65,14 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/users">
           </tbody>
         </table>
       </div>
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={total}
+        pageSize={USERS_PAGE_SIZE}
+        itemLabel="user"
+        hrefForPage={(nextPage) => buildPageHref("/admin/users", { q: q || undefined, page: nextPage })}
+      />
     </div>
   );
 }

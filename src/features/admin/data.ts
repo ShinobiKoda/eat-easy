@@ -1,6 +1,7 @@
 import "server-only";
 
 import { requireRole } from "@/lib/auth";
+import { paginateMeta } from "@/lib/pagination";
 import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -131,17 +132,39 @@ export async function getAdminMenu(slug?: string) {
   return { restaurants, current, items };
 }
 
-export async function getAdminUsers(q?: string) {
+export const USERS_PAGE_SIZE = 25;
+
+export async function getAdminUsers({ q, page = 1 }: { q?: string; page?: number } = {}) {
   const me = await requireRole("admin");
   const supabase = await createClient();
-  let query = supabase.from("profiles").select("id, email, full_name, phone, role, created_at").order("created_at", { ascending: false }).limit(100);
-  if (q) {
-    const term = q.replace(/[%_,()]/g, "");
-    query = query.or(`email.ilike.%${term}%,full_name.ilike.%${term}%`);
+  const buildQuery = (from: number, to: number) => {
+    let query = supabase
+      .from("profiles")
+      .select("id, email, full_name, phone, role, created_at", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(from, to);
+    if (q) {
+      const term = q.replace(/[%_,()]/g, "");
+      query = query.or(`email.ilike.%${term}%,full_name.ilike.%${term}%`);
+    }
+    return query;
+  };
+
+  const initialFrom = (Math.max(1, page) - 1) * USERS_PAGE_SIZE;
+  const initialTo = initialFrom + USERS_PAGE_SIZE - 1;
+  const firstRes = await buildQuery(initialFrom, initialTo);
+  if (firstRes.error) throw firstRes.error;
+
+  const total = firstRes.count ?? 0;
+  const meta = paginateMeta(total, page, USERS_PAGE_SIZE);
+  let users = firstRes.data;
+  if (total > 0 && meta.page !== Math.max(1, page)) {
+    const clampedRes = await buildQuery(meta.from, meta.to);
+    if (clampedRes.error) throw clampedRes.error;
+    users = clampedRes.data;
   }
-  const { data, error } = await query;
-  if (error) throw error;
-  return { users: data, meId: me.id };
+
+  return { users, meId: me.id, total: meta.total, page: meta.page, totalPages: meta.totalPages };
 }
 
 export async function getAdminCoupons() {

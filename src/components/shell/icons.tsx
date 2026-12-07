@@ -67,6 +67,12 @@ export const icons = {
   help: (p: SVGProps<SVGSVGElement>) => (
     <Icon {...p}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2.1-2.4 3.5" /><circle cx="12" cy="17.2" r=".5" fill="currentColor" /></Icon>
   ),
+  heart: (p: SVGProps<SVGSVGElement>) => (
+    <Icon {...p}><path d="M12 20.4s-7-4.5-9.2-8.7A5.3 5.3 0 0 1 12 6.2a5.3 5.3 0 0 1 9.2 5.5C19 15.9 12 20.4 12 20.4Z" /></Icon>
+  ),
+  search: (p: SVGProps<SVGSVGElement>) => (
+    <Icon {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></Icon>
+  ),
 };
 
 export type IconName = keyof typeof icons;

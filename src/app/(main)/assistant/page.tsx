@@ -3,10 +3,11 @@ import { Suspense } from "react";
 import { AssistantSkeleton } from "@/features/assistant/components/assistant-skeleton";
 import { AssistantWorkspace } from "@/features/assistant/components/assistant-workspace";
 import { getAssistantPageData } from "@/features/assistant/data";
+import { parsePage } from "@/lib/pagination";
 
 export const metadata: Metadata = { title: "Smart Assistant" };
 
-export default function AssistantPage() {
+export default function AssistantPage({ searchParams }: PageProps<"/assistant">) {
   return (
     <main className="mx-auto w-full max-w-5xl px-5 py-10">
       <div className="mb-8">
@@ -14,14 +15,28 @@ export default function AssistantPage() {
         <p className="mt-1 text-fg-muted">Tell us how you feel and your budget — we&apos;ll pick dishes that fit.</p>
       </div>
       <Suspense fallback={<AssistantSkeleton />}>
-        <AssistantContent />
+        <AssistantContent searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function AssistantContent() {
-  const { restaurants, history } = await getAssistantPageData();
-  return <AssistantWorkspace restaurants={restaurants} history={history} />;
+async function AssistantContent({ searchParams }: { searchParams: PageProps<"/assistant">["searchParams"] }) {
+  const sp = await searchParams;
+  const rawTab = Array.isArray(sp.tab) ? sp.tab[0] : sp.tab;
+  const initialTab = rawTab === "history" ? "history" : "wizard";
+  const page = parsePage(sp.page);
+  const data = await getAssistantPageData({ historyPage: page });
+  return (
+    <AssistantWorkspace
+      restaurants={data.restaurants}
+      history={data.history}
+      historyTotal={data.historyTotal}
+      historyPage={data.historyPage}
+      historyTotalPages={data.historyTotalPages}
+      historyPageSize={data.historyPageSize}
+      initialTab={initialTab}
+    />
+  );
 }
 

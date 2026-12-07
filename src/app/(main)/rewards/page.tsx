@@ -2,29 +2,44 @@ import { clsx } from "clsx";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Pagination } from "@/components/ui/pagination";
 import { CouponWallet } from "@/features/rewards/components/coupon-wallet";
 import { RedeemTiers } from "@/features/rewards/components/redeem-tiers";
 import { RewardsSkeleton } from "@/features/rewards/components/rewards-skeleton";
 import { getRewardsPageData, WEEKLY_MILESTONES } from "@/features/rewards/data";
+import { buildPageHref, parsePage } from "@/lib/pagination";
 
 export const metadata: Metadata = { title: "Rewards" };
 
 const dateFmt = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" });
 
-export default function RewardsPage() {
+export default function RewardsPage({ searchParams }: PageProps<"/rewards">) {
   return (
     <main className="mx-auto w-full max-w-5xl px-5 py-10">
       <h1 className="mb-8 font-display text-3xl font-bold tracking-tight text-fg">Rewards</h1>
       <Suspense fallback={<RewardsSkeleton />}>
-        <RewardsContent />
+        <RewardsContent searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function RewardsContent() {
-  const { balance, lifetimePoints, weeklyOrders, tiers, activeCoupons, pastCoupons, transactions } =
-    await getRewardsPageData();
+async function RewardsContent({ searchParams }: { searchParams: PageProps<"/rewards">["searchParams"] }) {
+  const sp = await searchParams;
+  const requestedTxPage = parsePage(sp.txPage);
+  const {
+    balance,
+    lifetimePoints,
+    weeklyOrders,
+    tiers,
+    activeCoupons,
+    pastCoupons,
+    transactions,
+    txTotal,
+    txPage,
+    txTotalPages,
+    txPageSize,
+  } = await getRewardsPageData({ txPage: requestedTxPage });
 
   const maxThreshold = WEEKLY_MILESTONES[WEEKLY_MILESTONES.length - 1].threshold;
   const nextMilestone = WEEKLY_MILESTONES.find((m) => weeklyOrders < m.threshold);
@@ -128,7 +143,7 @@ async function RewardsContent() {
       </section>
 
       {/* Points ledger */}
-      <section className={card}>
+      <section id="points-activity" className={card}>
         <h2 className="mb-1 font-display text-xl font-bold text-fg">Points activity</h2>
         <p className="mb-4 text-sm text-fg-subtle">Recent points earned on orders and spent on rewards.</p>
         {transactions.length === 0 ? (
@@ -136,32 +151,45 @@ async function RewardsContent() {
             No points activity yet. Complete an order to earn your first points.
           </p>
         ) : (
-          <ul className="divide-y divide-line">
-            {transactions.map((tx) => (
-              <li key={tx.id} className="flex items-center justify-between gap-4 py-3.5">
-                <div className="min-w-0">
-                  <p className="truncate font-medium text-fg">
-                    {tx.orderId ? (
-                      <Link href={`/orders/${tx.orderId}`} className="hover:text-accent hover:underline">
-                        {tx.description}
-                      </Link>
-                    ) : (
-                      tx.description
+          <>
+            <ul className="divide-y divide-line">
+              {transactions.map((tx) => (
+                <li key={tx.id} className="flex items-center justify-between gap-4 py-3.5">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-fg">
+                      {tx.orderId ? (
+                        <Link href={`/orders/${tx.orderId}`} className="hover:text-accent hover:underline">
+                          {tx.description}
+                        </Link>
+                      ) : (
+                        tx.description
+                      )}
+                    </p>
+                    <p className="text-xs text-fg-subtle">{dateFmt.format(new Date(tx.createdAt))}</p>
+                  </div>
+                  <span
+                    className={clsx(
+                      "shrink-0 font-display text-base font-bold tabular-nums",
+                      tx.points > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-fg-muted",
                     )}
-                  </p>
-                  <p className="text-xs text-fg-subtle">{dateFmt.format(new Date(tx.createdAt))}</p>
-                </div>
-                <span
-                  className={clsx(
-                    "shrink-0 font-display text-base font-bold tabular-nums",
-                    tx.points > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-fg-muted",
-                  )}
-                >
-                  {tx.points > 0 ? `+${tx.points}` : tx.points} pts
-                </span>
-              </li>
-            ))}
-          </ul>
+                  >
+                    {tx.points > 0 ? `+${tx.points}` : tx.points} pts
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <Pagination
+              page={txPage}
+              totalPages={txTotalPages}
+              totalItems={txTotal}
+              pageSize={txPageSize}
+              itemLabel="entry"
+              hrefForPage={(nextPage) =>
+                `${buildPageHref("/rewards", { txPage: nextPage }, "txPage")}#points-activity`
+              }
+              className="mt-4 border-t border-line pt-4"
+            />
+          </>
         )}
       </section>
     </div>

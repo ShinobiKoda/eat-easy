@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { CommandSearch } from "./command-search";
 import { icons } from "./icons";
 import { useShell } from "./shell-state";
 
@@ -21,6 +22,8 @@ function headingFor(pathname: string): Heading {
       return second
         ? { title: "Food menu", description: "Menu", back: "/restaurants" }
         : { title: "Restaurants", description: "Where are we eating?" };
+    case "favorites":
+      return { title: "Favorites", description: "Saved kitchens & dishes" };
     case "orders":
       return second ? { title: "Order", description: "Track your order", back: "/orders" } : { title: "Orders", description: "Your orders" };
     case "checkout":
@@ -95,7 +98,10 @@ export function TopBar({ actions }: { actions?: ReactNode }) {
           </motion.div>
         </AnimatePresence>
 
-        <div className="ml-auto flex items-center gap-2.5">{actions}</div>
+        <div className="ml-auto flex items-center gap-2.5">
+          <CommandSearch />
+          {actions}
+        </div>
       </div>
     </header>
   );

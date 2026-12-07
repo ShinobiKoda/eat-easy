@@ -99,6 +99,27 @@ export const cart = {
     set({ restaurant, lines });
     return true;
   },
+  /** Returns false (and changes nothing) if the cart holds another restaurant's items. */
+  addMany(restaurant: CartRestaurant, newLines: Omit<CartLine, "key">[], { replace = false } = {}) {
+    load();
+    if (newLines.length === 0) return true;
+    if (state.restaurant && state.restaurant.id !== restaurant.id && state.lines.length && !replace) return false;
+    let lines = state.restaurant?.id === restaurant.id && !replace ? [...state.lines] : [];
+    for (const line of newLines) {
+      const key = lineKey(line.menuItemId, line.options.map((o) => o.id));
+      const existingIndex = lines.findIndex((l) => l.key === key);
+      if (existingIndex >= 0) {
+        const existing = lines[existingIndex];
+        lines = lines.map((l, idx) =>
+          idx === existingIndex ? { ...l, quantity: Math.min(50, existing.quantity + line.quantity) } : l,
+        );
+      } else {
+        lines.push({ ...line, key });
+      }
+    }
+    set({ restaurant, lines });
+    return true;
+  },
   setQuantity(key: string, quantity: number) {
     load();
     const lines =

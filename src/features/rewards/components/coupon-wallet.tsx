@@ -3,8 +3,11 @@
 import { clsx } from "clsx";
 import Link from "next/link";
 import { useState } from "react";
+import { Pagination } from "@/components/ui/pagination";
 import { formatMoney } from "@/lib/money";
 import type { CouponKind, RewardCoupon } from "../data";
+
+const PAST_PAGE_SIZE = 6;
 
 const KIND_LABEL: Record<CouponKind, string> = {
   welcome: "Welcome gift",
@@ -31,6 +34,14 @@ export function CouponWallet({
 }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(false);
+  const [pastPage, setPastPage] = useState(1);
+
+  const pastTotalPages = Math.max(1, Math.ceil(pastCoupons.length / PAST_PAGE_SIZE));
+  const safePastPage = Math.min(pastPage, pastTotalPages);
+  const pagedPast = pastCoupons.slice(
+    (safePastPage - 1) * PAST_PAGE_SIZE,
+    safePastPage * PAST_PAGE_SIZE,
+  );
 
   async function copyCode(id: string, code: string) {
     try {
@@ -108,31 +119,42 @@ export function CouponWallet({
           </button>
 
           {showPast && (
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {pastCoupons.map((c) => (
-                <article
-                  key={c.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-fill/40 p-4 opacity-75"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-fg">{c.code}</span>
-                      <span
-                        className={clsx(
-                          "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                          c.status === "used"
-                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                            : "bg-fill text-fg-subtle",
-                        )}
-                      >
-                        {c.status === "used" ? "Used" : "Expired"}
-                      </span>
+            <div className="mt-3 flex flex-col gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {pagedPast.map((c) => (
+                  <article
+                    key={c.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-fill/40 p-4 opacity-75"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-fg">{c.code}</span>
+                        <span
+                          className={clsx(
+                            "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                            c.status === "used"
+                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                              : "bg-fill text-fg-subtle",
+                          )}
+                        >
+                          {c.status === "used" ? "Used" : "Expired"}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-xs text-fg-muted">{c.description}</p>
                     </div>
-                    <p className="mt-1 truncate text-xs text-fg-muted">{c.description}</p>
-                  </div>
-                  <span className="shrink-0 font-display text-sm font-bold text-fg-muted">{headlineFor(c)}</span>
-                </article>
-              ))}
+                    <span className="shrink-0 font-display text-sm font-bold text-fg-muted">{headlineFor(c)}</span>
+                  </article>
+                ))}
+              </div>
+              <Pagination
+                page={safePastPage}
+                totalPages={pastTotalPages}
+                totalItems={pastCoupons.length}
+                pageSize={PAST_PAGE_SIZE}
+                itemLabel="coupon"
+                hideWhenSinglePage
+                onPageChange={setPastPage}
+              />
             </div>
           )}
         </div>

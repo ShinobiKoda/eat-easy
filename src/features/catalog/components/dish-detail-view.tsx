@@ -8,6 +8,7 @@ import { DishImage } from "@/components/ui/dish-image";
 import { Quantity } from "@/components/ui/quantity";
 import { CartDrawer } from "@/features/cart/components/cart-drawer";
 import { cart } from "@/features/cart/store";
+import { FavoriteButton } from "@/features/favorites/components/favorite-button";
 import { formatMoney } from "@/lib/money";
 import type { MenuItem, Restaurant } from "../data";
 
@@ -187,6 +188,7 @@ export function DishDetailView({ item, restaurant, categoryName }: Props) {
               </Link>
               <div className="flex items-start justify-between gap-4">
                 <h1 className="font-display text-3xl font-bold tracking-tight text-fg">{item.name}</h1>
+                <FavoriteButton kind="dish" targetId={item.id} label={item.name} variant="inline" className="shrink-0" />
               </div>
               <p className="font-display text-2xl font-bold text-brand-500 tabular-nums">
                 {formatMoney(item.priceKobo, restaurant.currency)}

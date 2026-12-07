@@ -2,6 +2,7 @@ import { clsx } from "clsx";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Pagination } from "@/components/ui/pagination";
 import { card, Skeleton } from "@/features/admin/components/ui";
 import { getAdminOrders, ORDER_STATUSES, ORDERS_PAGE_SIZE } from "@/features/admin/data";
 import { StatusBadge } from "@/features/orders/components/status-badge";
@@ -83,14 +84,14 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
         </table>
       </div>
 
-      <div className="flex items-center justify-between text-sm text-fg-subtle">
-        <span>{total.toLocaleString()} order{total === 1 ? "" : "s"}</span>
-        <div className="flex items-center gap-2">
-          {page > 1 && <Link href={href({ page: page - 1 })} className="rounded-full px-4 py-2 font-semibold ring-1 ring-line-strong hover:bg-hover">← Prev</Link>}
-          <span>Page {page} of {pages}</span>
-          {page < pages && <Link href={href({ page: page + 1 })} className="rounded-full px-4 py-2 font-semibold ring-1 ring-line-strong hover:bg-hover">Next →</Link>}
-        </div>
-      </div>
+      <Pagination
+        page={page}
+        totalPages={pages}
+        totalItems={total}
+        pageSize={ORDERS_PAGE_SIZE}
+        itemLabel="order"
+        hrefForPage={(nextPage) => href({ page: nextPage })}
+      />
     </div>
   );
 }
