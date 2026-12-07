@@ -6,6 +6,7 @@ import { MenuSkeleton } from "@/components/ui/skeletons";
 import { FeaturedDishesCarousel } from "@/features/catalog/components/featured-dishes-carousel";
 import { MenuBrowser } from "@/features/catalog/components/menu-browser";
 import { getMenu, getRestaurants } from "@/features/catalog/data";
+import { EtaBadge } from "@/features/location/components/eta-badge";
 
 export async function generateStaticParams() {
   const restaurants = await getRestaurants();
@@ -54,6 +55,7 @@ async function RestaurantMenu({ params }: { params: PageProps<"/restaurants/[slu
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+          <EtaBadge latitude={restaurant.latitude} longitude={restaurant.longitude} variant="pill" />
           <span className="rounded-full bg-fill px-3.5 py-1.5 text-xs font-semibold text-fg">
             ★ {avgRating} avg
           </span>

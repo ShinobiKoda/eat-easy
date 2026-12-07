@@ -10,13 +10,13 @@ export const ORDERS_PAGE_SIZE = 10;
 export type OrderListFilter = "all" | "active" | "completed" | "cancelled";
 
 const ORDER_SELECT = `id, reference, status, currency, subtotal_kobo, discount_kobo, tax_kobo, tip_kobo, total_kobo,
-  delivery_address, notes, payment_url, paid_at, created_at,
+  delivery_address, notes, scheduled_for, payment_url, paid_at, created_at,
   restaurants (name, slug),
   order_items (id, menu_item_id, name, image_url, unit_price_kobo, quantity, options, line_total_kobo),
   order_events (status, created_at)`;
 
 const SUMMARY_SELECT =
-  "id, reference, status, currency, total_kobo, created_at, restaurants (name, slug), order_items (quantity, name)";
+  "id, reference, status, currency, total_kobo, scheduled_for, created_at, restaurants (name, slug), order_items (quantity, name)";
 
 /** RLS guarantees users only ever get their own orders. */
 export async function getMyOrders(limit = 20) {

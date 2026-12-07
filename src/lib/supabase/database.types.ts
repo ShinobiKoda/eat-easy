@@ -472,6 +472,7 @@ export type Database = {
           payment_url: string | null
           reference: string
           restaurant_id: string
+          scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal_kobo: number
           tax_kobo: number
@@ -493,6 +494,7 @@ export type Database = {
           payment_url?: string | null
           reference: string
           restaurant_id: string
+          scheduled_for?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           subtotal_kobo: number
           tax_kobo?: number
@@ -513,6 +515,7 @@ export type Database = {
           payment_url?: string | null
           reference?: string
           restaurant_id?: string
+          scheduled_for?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           subtotal_kobo?: number
           tax_kobo?: number
@@ -920,6 +923,7 @@ export type Database = {
           payment_url: string | null
           reference: string
           restaurant_id: string
+          scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal_kobo: number
           tax_kobo: number
@@ -950,6 +954,7 @@ export type Database = {
           payment_url: string | null
           reference: string
           restaurant_id: string
+          scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal_kobo: number
           tax_kobo: number
@@ -1002,6 +1007,7 @@ export type Database = {
           payment_url: string | null
           reference: string
           restaurant_id: string
+          scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal_kobo: number
           tax_kobo: number
@@ -1032,6 +1038,7 @@ export type Database = {
           p_items: Json
           p_notes?: string
           p_restaurant_id: string
+          p_scheduled_for?: string
           p_tip_kobo?: number
         }
         Returns: {
@@ -1046,6 +1053,7 @@ export type Database = {
           payment_url: string | null
           reference: string
           restaurant_id: string
+          scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal_kobo: number
           tax_kobo: number

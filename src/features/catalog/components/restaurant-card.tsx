@@ -1,6 +1,7 @@
 import { DishImage } from "@/components/ui/dish-image";
 import Link from "next/link";
 import { FavoriteButton } from "@/features/favorites/components/favorite-button";
+import { EtaBadge } from "@/features/location/components/eta-badge";
 import type { Restaurant } from "../data";
 
 export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
@@ -22,6 +23,13 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
               className="object-cover transition duration-500 group-hover:scale-105"
             />
           )}
+          <div className="absolute bottom-3 left-3 z-10">
+            <EtaBadge
+              latitude={restaurant.latitude}
+              longitude={restaurant.longitude}
+              variant="overlay"
+            />
+          </div>
         </div>
         <div className="flex flex-col gap-1 p-5">
           <h3 className="font-display text-lg font-bold text-fg">{restaurant.name}</h3>

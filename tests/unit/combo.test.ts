@@ -20,6 +20,8 @@ function dish(partial: Partial<CatalogDish> & Pick<CatalogDish, "id" | "name" | 
       slug: "lagos-flame",
       name: "Lagos Flame",
       currency: "NGN",
+      latitude: null,
+      longitude: null,
     },
     ...partial,
   };
@@ -36,7 +38,7 @@ describe("buildDeterministicCombo", () => {
         name: "Wagyu Burger",
         priceKobo: 1_500_000,
         categoryName: "Mains",
-        restaurant: { id: "r2", slug: "ember", name: "Ember", currency: "NGN" },
+        restaurant: { id: "r2", slug: "ember", name: "Ember", currency: "NGN", latitude: null, longitude: null },
       }),
     ];
 
@@ -63,14 +65,14 @@ describe("buildDeterministicCombo", () => {
         name: "Truffle Steak",
         priceKobo: 1_400_000,
         categoryName: "Mains",
-        restaurant: { id: "r2", slug: "ember", name: "Ember", currency: "NGN" },
+        restaurant: { id: "r2", slug: "ember", name: "Ember", currency: "NGN", latitude: null, longitude: null },
       }),
       dish({
         id: "r2-2",
         name: "Garlic Fries",
         priceKobo: 400_000,
         categoryName: "Sides",
-        restaurant: { id: "r2", slug: "ember", name: "Ember", currency: "NGN" },
+        restaurant: { id: "r2", slug: "ember", name: "Ember", currency: "NGN", latitude: null, longitude: null },
       }),
     ];
 

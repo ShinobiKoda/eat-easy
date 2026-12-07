@@ -14,6 +14,8 @@ export type SavedAddress = {
   label: string;
   line: string;
   isDefault: boolean;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 export type ProfilePageData = {
@@ -43,7 +45,7 @@ export async function getMyAddresses(): Promise<SavedAddress[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("addresses")
-    .select("id, label, line, is_default")
+    .select("id, label, line, is_default, latitude, longitude")
     .order("is_default", { ascending: false })
     .order("updated_at", { ascending: false })
     .order("created_at", { ascending: false });
@@ -54,6 +56,8 @@ export async function getMyAddresses(): Promise<SavedAddress[]> {
     label: a.label,
     line: a.line,
     isDefault: a.is_default,
+    latitude: a.latitude,
+    longitude: a.longitude,
   }));
 }
 

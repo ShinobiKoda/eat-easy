@@ -89,6 +89,13 @@ function OrderView({ order, returning, pointsEarned }: { order: OrderDetail; ret
           </div>
         </div>
 
+        {order.scheduled_for && (
+          <p className="mt-4 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-semibold text-fg">
+            📅 Scheduled for{" "}
+            <span className="text-accent">{dateFmt.format(new Date(order.scheduled_for))}</span>
+          </p>
+        )}
+
         {order.status === "pending_payment" &&
           (returning ? (
             <AwaitingPayment orderId={order.id} hasPaymentLink={Boolean(order.payment_url)} />

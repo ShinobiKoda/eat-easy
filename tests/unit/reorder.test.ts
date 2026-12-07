@@ -9,6 +9,8 @@ const baseMenu: Menu = {
     name: "Lagos Flame",
     description: null,
     address: "VI, Lagos",
+    latitude: null,
+    longitude: null,
     imageUrl: null,
     currency: "NGN",
   },

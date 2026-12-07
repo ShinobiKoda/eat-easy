@@ -11,6 +11,8 @@ export type Restaurant = {
   name: string;
   description: string | null;
   address: string;
+  latitude: number | null;
+  longitude: number | null;
   imageUrl: string | null;
   currency: string;
 };
@@ -52,7 +54,7 @@ export async function getRestaurants(): Promise<Restaurant[]> {
 
   const { data, error } = await createPublicClient()
     .from("restaurants")
-    .select("id, slug, name, description, address, image_url, currency")
+    .select("id, slug, name, description, address, latitude, longitude, image_url, currency")
     .eq("is_active", true)
     .order("name");
   if (error) throw error;
@@ -63,6 +65,8 @@ export async function getRestaurants(): Promise<Restaurant[]> {
     name: r.name,
     description: r.description,
     address: r.address,
+    latitude: r.latitude,
+    longitude: r.longitude,
     imageUrl: r.image_url,
     currency: r.currency,
   }));
@@ -77,7 +81,7 @@ export async function getMenu(slug: string): Promise<Menu | null> {
   const { data: r, error } = await supabase
     .from("restaurants")
     .select(
-      `id, slug, name, description, address, image_url, currency,
+      `id, slug, name, description, address, latitude, longitude, image_url, currency,
        menu_categories (id, name, sort_order),
        menu_items (id, slug, name, description, image_url, price_kobo, rating, review_count, tags,
                    nutrition, ingredients, cuisine, method, source_url, is_available, category_id,
@@ -96,6 +100,8 @@ export async function getMenu(slug: string): Promise<Menu | null> {
       name: r.name,
       description: r.description,
       address: r.address,
+      latitude: r.latitude,
+      longitude: r.longitude,
       imageUrl: r.image_url,
       currency: r.currency,
     },
@@ -190,6 +196,8 @@ export type CatalogDish = {
     slug: string;
     name: string;
     currency: string;
+    latitude: number | null;
+    longitude: number | null;
   };
 };
 
@@ -232,6 +240,8 @@ export async function getCatalogIndex(): Promise<CatalogIndex> {
           slug: menu.restaurant.slug,
           name: menu.restaurant.name,
           currency: menu.restaurant.currency,
+          latitude: menu.restaurant.latitude,
+          longitude: menu.restaurant.longitude,
         },
       };
       allDishes.push(dish);

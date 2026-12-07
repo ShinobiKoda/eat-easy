@@ -273,6 +273,8 @@ export async function saveAddress(input: {
       label: data.label,
       line: data.line,
       isDefault: data.is_default,
+      latitude: parsed.data.latitude ?? null,
+      longitude: parsed.data.longitude ?? null,
     },
   };
 }

@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { STATUS_LABEL, type OrderStatus } from "../data";
+import { STATUS_LABEL, type OrderStatus } from "../status";
 
 const TONE: Record<OrderStatus, string> = {
   pending_payment: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200",

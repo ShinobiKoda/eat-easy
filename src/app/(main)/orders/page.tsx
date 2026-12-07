@@ -96,6 +96,11 @@ async function OrderList({ searchParams }: { searchParams: PageProps<"/orders">[
                       <p className="text-sm text-fg-subtle">
                         {dateFmt.format(new Date(o.created_at))} · {count} item{count === 1 ? "" : "s"}
                       </p>
+                      {o.scheduled_for && (
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                          📅 Scheduled · {dateFmt.format(new Date(o.scheduled_for))}
+                        </span>
+                      )}
                     </Link>
                     <StatusBadge status={o.status} />
                     <p className="w-24 text-right font-bold text-fg tabular-nums">

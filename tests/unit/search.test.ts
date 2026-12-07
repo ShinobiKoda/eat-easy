@@ -9,6 +9,8 @@ function makeIndex(): CatalogIndex {
     name: "Lagos Flame",
     description: "Wood-fired suya and smokehouse bowls",
     address: "14 Victoria Island, Lagos",
+    latitude: null,
+    longitude: null,
     imageUrl: null,
     currency: "NGN",
   };
@@ -18,6 +20,8 @@ function makeIndex(): CatalogIndex {
     name: "Koto Noodle Bar",
     description: "Steaming ramen and wok noodles",
     address: "8 Lekki Phase 1, Lagos",
+    latitude: null,
+    longitude: null,
     imageUrl: null,
     currency: "NGN",
   };
@@ -37,7 +41,7 @@ function makeIndex(): CatalogIndex {
       cuisine: "Nigerian",
       isAvailable: true,
       categoryId: null,
-      restaurant: { id: r1.id, slug: r1.slug, name: r1.name, currency: r1.currency },
+      restaurant: { id: r1.id, slug: r1.slug, name: r1.name, currency: r1.currency, latitude: null, longitude: null },
     },
     {
       id: "bbbb2222-2222-2222-2222-222222222222",
@@ -53,7 +57,7 @@ function makeIndex(): CatalogIndex {
       cuisine: "Japanese",
       isAvailable: true,
       categoryId: null,
-      restaurant: { id: r2.id, slug: r2.slug, name: r2.name, currency: r2.currency },
+      restaurant: { id: r2.id, slug: r2.slug, name: r2.name, currency: r2.currency, latitude: null, longitude: null },
     },
     {
       id: "cccc3333-3333-3333-3333-333333333333",
@@ -69,7 +73,7 @@ function makeIndex(): CatalogIndex {
       cuisine: "Japanese",
       isAvailable: false,
       categoryId: null,
-      restaurant: { id: r2.id, slug: r2.slug, name: r2.name, currency: r2.currency },
+      restaurant: { id: r2.id, slug: r2.slug, name: r2.name, currency: r2.currency, latitude: null, longitude: null },
     },
   ];
 

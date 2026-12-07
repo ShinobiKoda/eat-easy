@@ -16,6 +16,7 @@ export const checkoutInputSchema = z.object({
   tipKobo: z.number().int().min(0).max(10_000_000),
   addressId: z.uuid().optional(),
   notes: z.string().trim().max(500).optional(),
+  scheduledFor: z.iso.datetime({ offset: true }).optional(),
 });
 
 export type CheckoutInput = z.infer<typeof checkoutInputSchema>;

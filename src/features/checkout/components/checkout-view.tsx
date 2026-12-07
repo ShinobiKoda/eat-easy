@@ -13,6 +13,7 @@ import { cart, cartTotals, useCart } from "@/features/cart/store";
 import { AddressForm } from "@/features/profile/components/address-form";
 import type { SavedAddress } from "@/features/profile/data";
 import { MAX_ADDRESSES } from "@/features/profile/schemas";
+import { estimateEta, generateScheduleSlots } from "@/lib/geo";
 import { formatMoney } from "@/lib/money";
 import { getQuote, placeOrder } from "../actions";
 import type { CheckoutInput, Quote } from "../schemas";
@@ -25,10 +26,19 @@ type Props = {
   coupons: AvailableCoupon[];
   addresses: SavedAddress[];
   restaurantAddresses: Record<string, string>;
+  restaurantCoords: Record<string, { latitude: number | null; longitude: number | null }>;
+  serverNowMs: number;
   initialCoupon?: string;
 };
 
-export function CheckoutView({ coupons, addresses, restaurantAddresses, initialCoupon }: Props) {
+export function CheckoutView({
+  coupons,
+  addresses,
+  restaurantAddresses,
+  restaurantCoords,
+  serverNowMs,
+  initialCoupon,
+}: Props) {
   const router = useRouter();
   const c = useCart();
   const { subtotalKobo: displaySubtotal } = cartTotals(c);
@@ -42,6 +52,11 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses, initialC
   const [addingAddress, setAddingAddress] = useState(false);
   const [addressError, setAddressError] = useState<string>();
 
+  const scheduleSlots = useMemo(() => generateScheduleSlots(serverNowMs, 12), [serverNowMs]);
+  const [scheduleMode, setScheduleMode] = useState<"asap" | "scheduled">("asap");
+  const [scheduledSlotIso, setScheduledSlotIso] = useState<string>(() => scheduleSlots[0]?.iso ?? "");
+  const [scheduleError, setScheduleError] = useState<string>();
+
   const [tipPercent, setTipPercent] = useState<number>(0);
   const [couponInput, setCouponInput] = useState(initialCoupon ?? "");
   const [appliedCoupon, setAppliedCoupon] = useState<string | undefined>(initialCoupon);
@@ -50,6 +65,7 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses, initialC
   const [quoteError, setQuoteError] = useState<string>();
   const [couponError, setCouponError] = useState<string>();
   const [payError, setPayError] = useState<string>();
+  const [quoteRetry, setQuoteRetry] = useState(0);
   const [quoting, startQuote] = useTransition();
   const [paying, startPay] = useTransition();
 
@@ -62,6 +78,7 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses, initialC
     selectedAddressId && allAddresses.some((a) => a.id === selectedAddressId)
       ? selectedAddressId
       : (allAddresses.find((a) => a.isDefault)?.id ?? allAddresses[0]?.id);
+  const activeAddress = allAddresses.find((a) => a.id === activeAddressId) ?? null;
 
   const tipKobo = Math.round((displaySubtotal * tipPercent) / 100);
 
@@ -74,33 +91,46 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses, initialC
       tipKobo,
       addressId: fulfillment === "delivery" ? activeAddressId : undefined,
       notes: notes || undefined,
+      scheduledFor: scheduleMode === "scheduled" && scheduledSlotIso ? scheduledSlotIso : undefined,
     };
-  }, [c, appliedCoupon, tipKobo, fulfillment, activeAddressId, notes]);
+  }, [c, appliedCoupon, tipKobo, fulfillment, activeAddressId, notes, scheduleMode, scheduledSlotIso]);
 
-  // Re-quote from the server whenever the cart, coupon or tip changes (notes/address don't affect price).
-  const quoteKey = input ? JSON.stringify({ ...input, notes: undefined, addressId: undefined }) : null;
+  // Re-quote from the server whenever the cart, coupon or tip changes (notes/address/schedule don't affect price).
+  const quoteKey = input
+    ? JSON.stringify({ ...input, notes: undefined, addressId: undefined, scheduledFor: undefined })
+    : null;
   useEffect(() => {
     if (!quoteKey) return;
     let cancelled = false;
     startQuote(async () => {
-      const res = await getQuote(JSON.parse(quoteKey));
-      if (cancelled) return;
-      if (res.ok) {
-        setQuote(res.quote);
-        setQuoteError(undefined);
-        setCouponError(undefined);
-      } else if (res.field === "coupon") {
-        setCouponError(res.error);
-        setAppliedCoupon(undefined);
-      } else {
-        setQuote(null);
-        setQuoteError(res.error);
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        if (!cancelled) setQuoteError("You're offline. Reconnect to refresh your quote.");
+        return;
+      }
+      try {
+        const res = await getQuote(JSON.parse(quoteKey));
+        if (cancelled) return;
+        if (res.ok) {
+          setQuote(res.quote);
+          setQuoteError(undefined);
+          setCouponError(undefined);
+        } else if (res.field === "coupon") {
+          setCouponError(res.error);
+          setAppliedCoupon(undefined);
+        } else {
+          setQuote(null);
+          setQuoteError(res.error);
+        }
+      } catch {
+        if (!cancelled) {
+          setQuoteError("Network error while calculating your total. Tap Retry below.");
+        }
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [quoteKey]);
+  }, [quoteKey, quoteRetry]);
 
   function applyCoupon(code: string) {
     const normalized = code.trim().toUpperCase();
@@ -112,30 +142,45 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses, initialC
 
   function pay() {
     if (!input) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setPayError("You're offline. Reconnect before starting payment.");
+      return;
+    }
     if (fulfillment === "delivery" && !activeAddressId) {
       setAddressError("Select or add a delivery address to continue.");
       return;
     }
+    if (scheduleMode === "scheduled" && !scheduledSlotIso) {
+      setScheduleError("Choose a scheduled time slot or switch to ASAP.");
+      return;
+    }
     setPayError(undefined);
     setAddressError(undefined);
+    setScheduleError(undefined);
     startPay(async () => {
-      const res = await placeOrder(input);
-      if (!res.ok) {
-        if (res.field === "coupon") {
-          setCouponError(res.error);
-          setAppliedCoupon(undefined);
-        } else if (res.field === "address") {
-          setAddressError(res.error);
-          setSelectedAddressId(undefined);
-          setExtraAddress(null);
-          router.refresh();
-        } else {
-          setPayError(res.error);
+      try {
+        const res = await placeOrder(input);
+        if (!res.ok) {
+          if (res.field === "coupon") {
+            setCouponError(res.error);
+            setAppliedCoupon(undefined);
+          } else if (res.field === "address") {
+            setAddressError(res.error);
+            setSelectedAddressId(undefined);
+            setExtraAddress(null);
+            router.refresh();
+          } else if (res.field === "schedule") {
+            setScheduleError(res.error);
+          } else {
+            setPayError(res.error);
+          }
+          return;
         }
-        return;
+        cart.clear();
+        window.location.assign(res.paymentUrl);
+      } catch {
+        setPayError("Network error starting checkout. Please check your connection and try again.");
       }
-      cart.clear();
-      window.location.assign(res.paymentUrl);
     });
   }
 
@@ -151,6 +196,7 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses, initialC
 
   const card = "rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line";
   const restaurantAddress = restaurantAddresses[c.restaurant.id] ?? c.restaurant.name;
+  const liveEta = estimateEta(activeAddress, restaurantCoords[c.restaurant.id], fulfillment);
   const needsAddress = fulfillment === "delivery" && !activeAddressId;
 
   return (
@@ -302,6 +348,91 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses, initialC
               )}
             </div>
           )}
+
+          {liveEta && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-accent-soft px-4 py-3 text-xs text-fg">
+              <span className="font-semibold">
+                ⚡ Estimated {fulfillment === "delivery" ? "delivery" : "pickup"} time:{" "}
+                <span className="font-bold text-accent">{liveEta.etaLabel}</span>
+              </span>
+              <span className="font-medium text-fg-muted tabular-nums">
+                {liveEta.distanceLabel} from {c.restaurant.name}
+              </span>
+            </div>
+          )}
+        </section>
+
+        <section className={card}>
+          <h2 className="mb-1 font-display text-xl font-bold">When do you want it?</h2>
+          <p className="mb-4 text-sm text-fg-subtle">
+            {liveEta
+              ? `Order right away (${liveEta.etaLabel}) or lock in an upcoming 30-minute window.`
+              : "Order right away or pick a pre-order time window."}
+          </p>
+
+          <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl bg-fill p-1" role="radiogroup" aria-label="Order timing">
+            {(
+              [
+                { value: "asap", label: liveEta ? `ASAP (${liveEta.etaLabel})` : "ASAP" },
+                { value: "scheduled", label: "Schedule for later" },
+              ] as const
+            ).map((opt) => {
+              const active = scheduleMode === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setScheduleMode(opt.value);
+                    setScheduleError(undefined);
+                  }}
+                  className={clsx(
+                    "h-10 rounded-xl px-2 text-xs font-semibold transition sm:text-sm",
+                    active ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {scheduleError && (
+            <div className="mb-3">
+              <FormMessage>{scheduleError}</FormMessage>
+            </div>
+          )}
+
+          {scheduleMode === "scheduled" && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Scheduled time slots">
+              {scheduleSlots.map((slot) => {
+                const selected = scheduledSlotIso === slot.iso;
+                return (
+                  <button
+                    key={slot.iso}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => {
+                      setScheduledSlotIso(slot.iso);
+                      setScheduleError(undefined);
+                    }}
+                    className={clsx(
+                      "rounded-2xl border px-3 py-2.5 text-left text-xs transition",
+                      selected
+                        ? "border-plum-500 bg-accent-soft text-fg ring-1 ring-plum-500"
+                        : "border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg",
+                    )}
+                  >
+                    <span className="block font-bold text-accent">{slot.dayLabel}</span>
+                    <span className="mt-0.5 block font-semibold text-fg tabular-nums">{slot.timeLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         <section className={card}>
@@ -399,6 +530,15 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses, initialC
             <Row label="Total" value={quote?.totalKobo} currency={currency} bold />
           </dl>
           <FormMessage>{quoteError ?? payError}</FormMessage>
+          {quoteError && (
+            <button
+              type="button"
+              onClick={() => setQuoteRetry((n) => n + 1)}
+              className="w-fit text-xs font-bold text-accent underline underline-offset-2"
+            >
+              Retry quote
+            </button>
+          )}
           <Button onClick={pay} pending={paying} disabled={!quote || quoting || !!quoteError || needsAddress}>
             {quote?.totalKobo === 0 ? "Place free order" : `Pay ${quote ? formatMoney(quote.totalKobo, currency) : ""}`}
           </Button>

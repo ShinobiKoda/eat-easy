@@ -14,7 +14,15 @@ const COLUMNS = [
   { status: "ready", title: "Ready", next: "completed", action: "Hand over", tone: "border-t-emerald-500", dot: "bg-emerald-500" },
 ] as const;
 
-type QuickFilter = "all" | "late" | "delivery" | "pickup";
+type QuickFilter = "all" | "late" | "scheduled" | "delivery" | "pickup";
+
+const schedFmt = new Intl.DateTimeFormat("en-NG", {
+  timeZone: "Africa/Lagos",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
 
 export function KitchenBoard({ orders, completedToday }: { orders: KitchenOrder[]; completedToday: number }) {
   const router = useRouter();
@@ -66,6 +74,7 @@ export function KitchenBoard({ orders, completedToday }: { orders: KitchenOrder[
     let prepCount = 0;
     let readyCount = 0;
     let lateCount = 0;
+    let scheduledCount = 0;
     let waitSum = 0;
 
     for (const o of orders) {
@@ -73,21 +82,26 @@ export function KitchenBoard({ orders, completedToday }: { orders: KitchenOrder[
       else if (o.status === "preparing") prepCount++;
       else if (o.status === "ready") readyCount++;
 
+      const futureScheduled = o.scheduledFor ? new Date(o.scheduledFor).getTime() > now : false;
+      if (o.scheduledFor) scheduledCount++;
+
       const mins = Math.max(0, Math.floor((now - new Date(o.paidAt).getTime()) / 60_000));
       waitSum += mins;
-      if (o.status !== "ready" && mins >= 15) lateCount++;
+      if (o.status !== "ready" && !futureScheduled && mins >= 15) lateCount++;
     }
 
     const avgWait = orders.length > 0 ? Math.round(waitSum / orders.length) : 0;
-    return { newCount, prepCount, readyCount, lateCount, avgWait };
+    return { newCount, prepCount, readyCount, lateCount, scheduledCount, avgWait };
   }, [orders, now]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter((o) => {
       if (restaurantId !== "all" && o.restaurant?.id !== restaurantId) return false;
+      const futureScheduled = o.scheduledFor ? new Date(o.scheduledFor).getTime() > now : false;
       const mins = Math.max(0, Math.floor((now - new Date(o.paidAt).getTime()) / 60_000));
-      if (quickFilter === "late" && (o.status === "ready" || mins < 15)) return false;
+      if (quickFilter === "late" && (o.status === "ready" || futureScheduled || mins < 15)) return false;
+      if (quickFilter === "scheduled" && !o.scheduledFor) return false;
       if (quickFilter === "delivery" && !o.deliveryAddress) return false;
       if (quickFilter === "pickup" && Boolean(o.deliveryAddress)) return false;
       if (q) {
@@ -234,6 +248,7 @@ export function KitchenBoard({ orders, completedToday }: { orders: KitchenOrder[
               [
                 { id: "all", label: "All tickets" },
                 { id: "late", label: `Late 15m+ (${kpis.lateCount})` },
+                { id: "scheduled", label: `Scheduled (${kpis.scheduledCount})` },
                 { id: "delivery", label: "Delivery" },
                 { id: "pickup", label: "Pickup" },
               ] as const
@@ -318,8 +333,9 @@ function OrderTicket({
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   const minutes = Math.max(0, Math.floor((now - new Date(order.paidAt).getTime()) / 60_000));
-  const critical = order.status !== "ready" && minutes >= 20;
-  const warn = order.status !== "ready" && minutes >= 10 && minutes < 20;
+  const futureScheduled = order.scheduledFor ? new Date(order.scheduledFor).getTime() > now : false;
+  const critical = order.status !== "ready" && !futureScheduled && minutes >= 20;
+  const warn = order.status !== "ready" && !futureScheduled && minutes >= 10 && minutes < 20;
 
   function toggleItem(itemId: string) {
     setCheckedIds((prev) => {
@@ -429,6 +445,12 @@ function OrderTicket({
             Pickup
           </span>
         ))}
+
+      {order.scheduledFor && (
+        <p className="rounded-xl bg-accent-soft px-3 py-2 text-xs font-semibold text-accent">
+          📅 Pre-order for {schedFmt.format(new Date(order.scheduledFor))}
+        </p>
+      )}
 
       {order.notes && (
         <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 dark:bg-amber-900/30 dark:text-amber-100">

@@ -10,7 +10,7 @@ export async function getKitchenOrders() {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      `id, reference, status, delivery_address, notes, paid_at, created_at, total_kobo, currency,
+      `id, reference, status, delivery_address, notes, scheduled_for, paid_at, created_at, total_kobo, currency,
        restaurants (id, name),
        profiles (full_name, phone),
        order_items (id, name, quantity, options)`,
@@ -26,6 +26,7 @@ export async function getKitchenOrders() {
     status: o.status as "paid" | "preparing" | "ready",
     deliveryAddress: o.delivery_address,
     notes: o.notes,
+    scheduledFor: o.scheduled_for,
     paidAt: o.paid_at ?? o.created_at,
     totalKobo: o.total_kobo,
     currency: o.currency,
