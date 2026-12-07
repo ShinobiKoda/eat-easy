@@ -43,9 +43,12 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"bbbbbbbb-6666-6666-6666-666666666662","role":"authenticated"}';
 
 create temp table fx_cat on commit drop as
-insert into public.menu_categories (restaurant_id, name, sort_order)
-values ((select restaurant_id from fx_menu), 'PgTap Test Category', 999)
-returning id;
+with ins as (
+  insert into public.menu_categories (restaurant_id, name, sort_order)
+  values ((select restaurant_id from fx_menu), 'PgTap Test Category', 999)
+  returning id
+)
+select * from ins;
 
 select is(
   (select name from public.menu_categories where id = (select id from fx_cat)),
@@ -54,9 +57,12 @@ select is(
 );
 
 create temp table fx_dish on commit drop as
-insert into public.menu_items (restaurant_id, category_id, slug, name, price_kobo, is_available)
-values ((select restaurant_id from fx_menu), (select id from fx_cat), 'pgtap-admin-dish', 'PgTap Admin Dish', 250000, true)
-returning id;
+with ins as (
+  insert into public.menu_items (restaurant_id, category_id, slug, name, price_kobo, is_available)
+  values ((select restaurant_id from fx_menu), (select id from fx_cat), 'pgtap-admin-dish', 'PgTap Admin Dish', 250000, true)
+  returning id
+)
+select * from ins;
 
 select is(
   (select price_kobo from public.menu_items where id = (select id from fx_dish)),
@@ -65,9 +71,12 @@ select is(
 );
 
 create temp table fx_opt on commit drop as
-insert into public.menu_item_options (menu_item_id, name, price_kobo, is_available, sort_order)
-values ((select id from fx_dish), 'Extra Sauce', 30000, true, 10)
-returning id;
+with ins as (
+  insert into public.menu_item_options (menu_item_id, name, price_kobo, is_available, sort_order)
+  values ((select id from fx_dish), 'Extra Sauce', 30000, true, 10)
+  returning id
+)
+select * from ins;
 
 select is(
   (select price_kobo from public.menu_item_options where id = (select id from fx_opt)),

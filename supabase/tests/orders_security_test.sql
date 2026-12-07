@@ -76,7 +76,7 @@ select is(
 
 select is(
   (select tax_kobo from placed),
-  (select ((price_kobo + option_price) * 2 * tax_rate_bps) / 10000 from fx),
+  (select (((price_kobo + option_price)::bigint * 2 * tax_rate_bps) / 10000)::int from fx),
   'tax is computed from restaurant tax rate');
 
 select is((select status::text from placed), 'pending_payment', 'new orders wait for payment');

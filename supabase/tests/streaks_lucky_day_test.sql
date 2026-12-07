@@ -16,10 +16,13 @@ order by r.name
 limit 1;
 
 create temp table fx_stk_item on commit drop as
-insert into public.menu_items (restaurant_id, slug, name, price_kobo, is_available)
-select restaurant_id, 'pgtap-streak-dish', 'Streak Test Dish', 100000, true
-from fx_stk
-returning id, restaurant_id;
+with ins as (
+  insert into public.menu_items (restaurant_id, slug, name, price_kobo, is_available)
+  select restaurant_id, 'pgtap-streak-dish', 'Streak Test Dish', 100000, true
+  from fx_stk
+  returning id, restaurant_id
+)
+select * from ins;
 
 grant select on fx_stk, fx_stk_item to authenticated;
 
