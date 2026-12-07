@@ -1,6 +1,7 @@
 -- Run with: npx supabase test db --remote
 begin;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 
 select plan(14);
 
@@ -13,7 +14,8 @@ values
 create temp table fx_rew on commit drop as
 select r.id as restaurant_id, r.tax_rate_bps
 from public.restaurants r
-where r.slug = 'gram-bistro'
+where r.is_active
+order by r.name
 limit 1;
 
 -- Create a deterministic ₦1,500 (150,000 kobo) item inside this rolled-back transaction:
@@ -71,6 +73,7 @@ select * from public.place_order(
   (select restaurant_id from fx_item),
   jsonb_build_array(jsonb_build_object('menu_item_id', (select id from fx_item), 'quantity', 20))
 );
+grant select on placed_rew to service_role;
 
 -- Cannot redeem before paying (balance = 0).
 select throws_ok(

@@ -21,6 +21,8 @@ function headingFor(pathname: string): Heading {
       return second ? { title: "Order", description: "Track your order", back: "/orders" } : { title: "Orders", description: "Your orders" };
     case "checkout":
       return { title: "Checkout", description: "Review and pay", back: "/restaurants" };
+    case "assistant":
+      return { title: "Assistant", description: "What should I eat?" };
     case "rewards":
       return { title: "Rewards", description: "Points & coupons" };
     case "profile":

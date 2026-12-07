@@ -1,6 +1,7 @@
 -- Run with: npx supabase test db --remote
 begin;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 
 select plan(11);
 
@@ -14,7 +15,7 @@ create temp table fx_addr on commit drop as
 select r.id as restaurant_id, mi.id as item_id
 from public.restaurants r
 join public.menu_items mi on mi.restaurant_id = r.id
-where r.slug = 'gram-bistro'
+where r.is_active and mi.is_available
 order by mi.name
 limit 1;
 grant select on fx_addr to authenticated;

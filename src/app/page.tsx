@@ -132,7 +132,9 @@ export default async function LandingPage() {
                 <p className="mt-5 max-w-lg text-lg text-ink-300">
                   Pick a mood and a budget. The assistant reads every menu and comes back with dishes that fit, priced to the naira.
                 </p>
-                <p className="mt-3 text-sm text-ink-400">Coming soon to your account.</p>
+                <Link href="/assistant" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-400 hover:underline">
+                  Try the menu assistant →
+                </Link>
               </Reveal>
             </div>
             <Reveal delay={0.1}>

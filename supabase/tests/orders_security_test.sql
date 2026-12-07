@@ -1,6 +1,7 @@
 -- Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 
 select plan(17);
 
@@ -24,10 +25,15 @@ select r.id as restaurant_id, mi.id as item_id, mi.price_kobo, o.id as option_id
 from public.restaurants r
 join public.menu_items mi on mi.restaurant_id = r.id
 join public.menu_item_options o on o.menu_item_id = mi.id
-where r.slug = 'gram-bistro'
+where r.is_active and mi.is_available and o.is_available
 order by mi.name, o.sort_order
 limit 1;
 grant select on fx to authenticated;
+
+-- Seed a temporary promo coupon inside this rolled-back transaction.
+insert into public.coupons (code, kind, description, percent_off, max_discount_kobo, expires_at)
+values ('EATEASY10', 'promo', '10% off test', 10, 500000, now() + interval '1 day')
+on conflict (code) do nothing;
 
 -- ── Act as Alice ────────────────────────────────────────────────────────────
 set local role authenticated;
@@ -61,6 +67,7 @@ select * from public.place_order(
     'option_ids', jsonb_build_array((select option_id from fx))
   ))
 );
+grant select on placed to service_role;
 
 select is(
   (select subtotal_kobo from placed),
