@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { DishOrbitCarousel } from "@/components/ui/dish-orbit-carousel";
 import { RestaurantDeck } from "@/components/ui/restaurant-deck";
@@ -11,6 +13,26 @@ import { CountUp, DrawIn, Glow, Reveal, SplitHeading, TiltCard, VelocityMarquee 
 import { RewardsMeter } from "@/features/landing/components/rewards-meter";
 import { SmoothScroll } from "@/features/landing/components/smooth-scroll";
 import { HERO, getLandingData } from "@/features/landing/data";
+import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, organizationWebSiteJsonLd } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  title: { absolute: DEFAULT_TITLE },
+  description: DEFAULT_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: DEFAULT_TITLE }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
+  },
+};
 
 const PAGE_BG = "#212134";
 
@@ -20,6 +42,7 @@ export default async function LandingPage() {
 
   return (
     <div className="relative overflow-x-clip bg-[#212134] text-ink-100 [color-scheme:dark]">
+      <JsonLd data={organizationWebSiteJsonLd()} />
       <SmoothScroll />
       <LandingNav />
 

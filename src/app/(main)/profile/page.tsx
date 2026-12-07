@@ -10,7 +10,10 @@ import { ProfileSkeleton } from "@/features/profile/components/profile-skeleton"
 import { getProfilePageData } from "@/features/profile/data";
 import { formatMoney } from "@/lib/money";
 
-export const metadata: Metadata = { title: "Profile" };
+export const metadata: Metadata = {
+  title: "Profile",
+  robots: { index: false, follow: false },
+};
 
 const dateFmt = new Intl.DateTimeFormat("en-NG", { month: "short", year: "numeric" });
 

@@ -3,7 +3,10 @@ import { Suspense } from "react";
 import { KitchenBoard } from "@/features/staff/components/kitchen-board";
 import { getKitchenBoardData } from "@/features/staff/data";
 
-export const metadata: Metadata = { title: "Kitchen" };
+export const metadata: Metadata = {
+  title: "Kitchen",
+  robots: { index: false, follow: false },
+};
 
 export default function StaffPage() {
   return (

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { PageTitle } from "@/components/shell/shell-state";
 import { DishImage } from "@/components/ui/dish-image";
 import { Skeleton } from "@/components/ui/skeletons";
@@ -9,6 +10,7 @@ import { DishDetailView } from "@/features/catalog/components/dish-detail-view";
 import { getDish } from "@/features/catalog/data";
 import { DishReviewsSection } from "@/features/reviews/components/dish-reviews-section";
 import { formatMoney } from "@/lib/money";
+import { DEFAULT_OG_IMAGE, dishJsonLd } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -16,10 +18,33 @@ export async function generateMetadata({
   const { slug, dish } = await params;
   const detail = await getDish(slug, dish);
   if (!detail) return {};
+
+  const { item, restaurant } = detail;
+  const price = formatMoney(item.priceKobo, restaurant.currency);
+  const title = `${item.name} · ${restaurant.name}`;
+  const description =
+    item.description ??
+    `Order ${item.name} (${price}) from ${restaurant.name}${item.cuisine ? ` · ${item.cuisine}` : ""} on Eat Easy.`;
+  const canonical = `/restaurants/${restaurant.slug}/${item.slug}`;
+  const ogImage = item.imageUrl ?? restaurant.imageUrl ?? DEFAULT_OG_IMAGE;
+
   return {
-    title: `${detail.item.name} · ${detail.restaurant.name}`,
-    description: detail.item.description ?? undefined,
-    openGraph: detail.item.imageUrl ? { images: [detail.item.imageUrl] } : undefined,
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: "website",
+      url: canonical,
+      title,
+      description,
+      images: [{ url: ogImage, alt: item.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
   };
 }
 
@@ -48,6 +73,7 @@ async function DishPageContent({
 
   return (
     <div className="flex flex-col gap-10">
+      <JsonLd data={dishJsonLd(restaurant, item, categoryName)} />
       <PageTitle title={restaurant.name} description={item.name} back={`/restaurants/${restaurant.slug}`} />
 
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-fg-subtle">

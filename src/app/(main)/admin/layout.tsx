@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import { AdminNav } from "@/features/admin/components/admin-nav";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 // Role checks happen in every page and server action (layouts don't re-run on navigation).
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

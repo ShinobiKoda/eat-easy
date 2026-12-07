@@ -3,7 +3,10 @@ import { Suspense } from "react";
 import { CheckoutView } from "@/features/checkout/components/checkout-view";
 import { getCheckoutPageData } from "@/features/checkout/data";
 
-export const metadata: Metadata = { title: "Checkout" };
+export const metadata: Metadata = {
+  title: "Checkout",
+  robots: { index: false, follow: false },
+};
 
 export default function CheckoutPage({ searchParams }: PageProps<"/checkout">) {
   return (

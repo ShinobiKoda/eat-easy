@@ -5,7 +5,10 @@ import { AssistantWorkspace } from "@/features/assistant/components/assistant-wo
 import { getAssistantPageData } from "@/features/assistant/data";
 import { parsePage } from "@/lib/pagination";
 
-export const metadata: Metadata = { title: "Smart Assistant" };
+export const metadata: Metadata = {
+  title: "Smart Assistant",
+  robots: { index: false, follow: false },
+};
 
 export default function AssistantPage({ searchParams }: PageProps<"/assistant">) {
   return (

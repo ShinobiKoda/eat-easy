@@ -8,7 +8,10 @@ import { GroupHubControls } from "@/features/group/components/group-hub-controls
 import { getMyGroupSessionsPage, GROUP_SESSIONS_PAGE_SIZE } from "@/features/group/data";
 import { buildPageHref, parsePage } from "@/lib/pagination";
 
-export const metadata: Metadata = { title: "Group orders" };
+export const metadata: Metadata = {
+  title: "Group orders",
+  robots: { index: false, follow: false },
+};
 
 export default function GroupOrdersPage({ searchParams }: PageProps<"/group">) {
   return (

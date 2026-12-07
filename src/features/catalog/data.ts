@@ -251,3 +251,28 @@ export async function getCatalogIndex(): Promise<CatalogIndex> {
 
   return { restaurants, restaurantById, allDishes, dishById };
 }
+
+export type SitemapCatalogEntry = {
+  slug: string;
+  updatedAt: string;
+  dishes: { slug: string; updatedAt: string }[];
+};
+
+export async function getSitemapCatalog(): Promise<SitemapCatalogEntry[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CATALOG_TAG);
+
+  const { data, error } = await createPublicClient()
+    .from("restaurants")
+    .select("slug, updated_at, menu_items (slug, updated_at)")
+    .eq("is_active", true)
+    .order("name");
+  if (error) throw error;
+
+  return data.map((r) => ({
+    slug: r.slug,
+    updatedAt: r.updated_at,
+    dishes: r.menu_items.map((d) => ({ slug: d.slug, updatedAt: d.updated_at })),
+  }));
+}

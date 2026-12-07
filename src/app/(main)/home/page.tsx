@@ -5,7 +5,10 @@ import { HomeExperience } from "@/features/home/components/home-experience";
 import { getHomeDashboardData } from "@/features/home/data";
 import { WelcomeDiscountModal } from "@/features/rewards/components/welcome-discount-modal";
 
-export const metadata: Metadata = { title: "Home" };
+export const metadata: Metadata = {
+  title: "Home",
+  robots: { index: false, follow: false },
+};
 
 export default function HomePage() {
   return (

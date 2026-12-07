@@ -11,7 +11,10 @@ import { requireUser } from "@/lib/auth";
 import { formatMoney } from "@/lib/money";
 import { buildPageHref, parsePage } from "@/lib/pagination";
 
-export const metadata: Metadata = { title: "Your orders" };
+export const metadata: Metadata = {
+  title: "Your orders",
+  robots: { index: false, follow: false },
+};
 
 export default function OrdersPage({ searchParams }: PageProps<"/orders">) {
   return (

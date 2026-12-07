@@ -10,7 +10,10 @@ import { RewardsSkeleton } from "@/features/rewards/components/rewards-skeleton"
 import { getRewardsPageData, WEEKLY_MILESTONES } from "@/features/rewards/data";
 import { buildPageHref, parsePage } from "@/lib/pagination";
 
-export const metadata: Metadata = { title: "Rewards" };
+export const metadata: Metadata = {
+  title: "Rewards",
+  robots: { index: false, follow: false },
+};
 
 const dateFmt = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" });
 

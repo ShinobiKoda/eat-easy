@@ -4,7 +4,10 @@ import { AuthHeader } from "@/features/auth/components/auth-header";
 import { Divider, GoogleButton } from "@/features/auth/components/google-button";
 import { SignupForm } from "@/features/auth/components/signup-form";
 
-export const metadata: Metadata = { title: "Create account" };
+export const metadata: Metadata = {
+  title: "Create account",
+  robots: { index: false, follow: false },
+};
 
 export default function SignupPage() {
   return (

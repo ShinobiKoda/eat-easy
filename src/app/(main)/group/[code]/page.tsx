@@ -5,7 +5,10 @@ import { Skeleton } from "@/components/ui/skeletons";
 import { GroupRoom } from "@/features/group/components/group-room";
 import { joinAndLoadGroupRoom } from "@/features/group/data";
 
-export const metadata: Metadata = { title: "Group order room" };
+export const metadata: Metadata = {
+  title: "Group order room",
+  robots: { index: false, follow: false },
+};
 
 export default function GroupRoomPage({ params }: PageProps<"/group/[code]">) {
   return (

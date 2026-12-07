@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { PageTitle } from "@/components/shell/shell-state";
 import { MenuSkeleton } from "@/components/ui/skeletons";
 import { FeaturedDishesCarousel } from "@/features/catalog/components/featured-dishes-carousel";
@@ -8,6 +9,7 @@ import { MenuBrowser } from "@/features/catalog/components/menu-browser";
 import { getMenu, getRestaurants } from "@/features/catalog/data";
 import { StartGroupButton } from "@/features/group/components/start-group-button";
 import { EtaBadge } from "@/features/location/components/eta-badge";
+import { breadcrumbJsonLd, DEFAULT_OG_IMAGE, restaurantJsonLd } from "@/lib/seo";
 
 export async function generateStaticParams() {
   const restaurants = await getRestaurants();
@@ -15,9 +17,36 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/restaurants/[slug]">): Promise<Metadata> {
-  const menu = await getMenu((await params).slug);
+  const { slug } = await params;
+  const menu = await getMenu(slug);
   if (!menu) return {};
-  return { title: menu.restaurant.name, description: menu.restaurant.description ?? undefined };
+
+  const { restaurant } = menu;
+  const title = restaurant.name;
+  const description =
+    restaurant.description ??
+    `Order fresh dishes from ${restaurant.name} in ${restaurant.address} on Eat Easy.`;
+  const canonical = `/restaurants/${restaurant.slug}`;
+  const ogImage = restaurant.imageUrl ?? DEFAULT_OG_IMAGE;
+
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: "website",
+      url: canonical,
+      title: `${restaurant.name} Menu · Eat Easy`,
+      description,
+      images: [{ url: ogImage, alt: restaurant.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${restaurant.name} Menu · Eat Easy`,
+      description,
+      images: [ogImage],
+    },
+  };
 }
 
 export default function RestaurantPage({ params }: PageProps<"/restaurants/[slug]">) {
@@ -42,6 +71,16 @@ async function RestaurantMenu({ params }: { params: PageProps<"/restaurants/[slu
 
   return (
     <div className="flex flex-col gap-8 pt-6">
+      <JsonLd
+        data={[
+          restaurantJsonLd(restaurant, items),
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Restaurants", path: "/restaurants" },
+            { name: restaurant.name, path: `/restaurants/${restaurant.slug}` },
+          ]),
+        ]}
+      />
       <PageTitle title="Food menu" description={restaurant.name} back="/restaurants" />
 
       <section className="flex flex-col justify-between gap-5 rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line sm:flex-row sm:items-end">

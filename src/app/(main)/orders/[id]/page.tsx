@@ -18,7 +18,10 @@ import { formatMoney } from "@/lib/money";
 import { isPaystackConfigured } from "@/lib/paystack";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Order" };
+export const metadata: Metadata = {
+  title: "Order",
+  robots: { index: false, follow: false },
+};
 
 export default function OrderPage({ params, searchParams }: PageProps<"/orders/[id]">) {
   return (

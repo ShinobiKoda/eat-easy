@@ -11,7 +11,10 @@ import { FAVORITES_PAGE_SIZE, getMyFavoritesPage, type FavoriteFilter } from "@/
 import { formatMoney } from "@/lib/money";
 import { buildPageHref, parsePage } from "@/lib/pagination";
 
-export const metadata: Metadata = { title: "Favorites" };
+export const metadata: Metadata = {
+  title: "Favorites",
+  robots: { index: false, follow: false },
+};
 
 export default function FavoritesPage({ searchParams }: PageProps<"/favorites">) {
   return (

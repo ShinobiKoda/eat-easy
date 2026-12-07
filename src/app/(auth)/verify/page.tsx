@@ -3,7 +3,10 @@ import { Suspense } from "react";
 import { AuthHeader } from "@/features/auth/components/auth-header";
 import { VerifyForm } from "@/features/auth/components/verify-form";
 
-export const metadata: Metadata = { title: "Verify your email" };
+export const metadata: Metadata = {
+  title: "Verify your email",
+  robots: { index: false, follow: false },
+};
 
 export default function VerifyPage() {
   return (

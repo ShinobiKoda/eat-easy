@@ -4,7 +4,10 @@ import { Suspense } from "react";
 import { AuthHeader } from "@/features/auth/components/auth-header";
 import { LoginForm } from "@/features/auth/components/login-form";
 
-export const metadata: Metadata = { title: "Log in" };
+export const metadata: Metadata = {
+  title: "Log in",
+  robots: { index: false, follow: false },
+};
 
 export default function LoginPage() {
   return (

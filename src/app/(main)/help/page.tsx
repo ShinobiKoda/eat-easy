@@ -1,8 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FaqAccordion } from "@/features/help/components/faq-accordion";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Help & FAQ" };
+export const metadata: Metadata = {
+  title: "Help & FAQ",
+  description:
+    "Quick answers about Eat Easy ordering, Paystack payments, delivery scheduling, loyalty rewards, and support.",
+  alternates: { canonical: "/help" },
+  openGraph: {
+    type: "website",
+    url: "/help",
+    title: "Help & FAQ · Eat Easy",
+    description:
+      "Quick answers about Eat Easy ordering, Paystack payments, delivery scheduling, loyalty rewards, and support.",
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: "Eat Easy Help & FAQ" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Help & FAQ · Eat Easy",
+    description:
+      "Quick answers about Eat Easy ordering, Paystack payments, delivery scheduling, loyalty rewards, and support.",
+    images: [DEFAULT_OG_IMAGE],
+  },
+};
 
 const QUICK_LINKS = [
   { href: "/restaurants", title: "Browse restaurants", desc: "Explore kitchens, dishes, and live availability" },
