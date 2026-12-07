@@ -20,12 +20,14 @@ type Props = {
   title: string;
   eyebrow?: string;
   hint?: string;
+  /** Initial action shown below the scroll hint before expansion. */
+  cta?: ReactNode;
   /** Sits over the fully expanded photo. */
   overlay?: ReactNode;
   children?: ReactNode;
 };
 
-export function ScrollExpandMedia({ mediaSrc, mediaAlt, bgImageSrc, title, eyebrow, hint, overlay, children }: Props) {
+export function ScrollExpandMedia({ mediaSrc, mediaAlt, bgImageSrc, title, eyebrow, hint, cta, overlay, children }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion() ?? false;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
@@ -93,6 +95,11 @@ export function ScrollExpandMedia({ mediaSrc, mediaAlt, bgImageSrc, title, eyebr
               </span>
               {hint}
             </motion.p>
+          )}
+          {cta && (
+            <motion.div style={reduce ? undefined : { opacity: bgOpacity }} className="pointer-events-auto mt-6">
+              {cta}
+            </motion.div>
           )}
         </div>
 

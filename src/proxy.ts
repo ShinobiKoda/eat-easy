@@ -54,6 +54,13 @@ export async function proxy(request: NextRequest) {
     },
   );
 
+  // Rescue OAuth redirects that land on "/" if the current origin wasn't in Supabase's allowlist.
+  if (request.nextUrl.pathname === "/" && request.nextUrl.searchParams.has("code")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    return NextResponse.redirect(url);
+  }
+
   // getClaims() verifies the JWT; do not run code between createServerClient and this call.
   const { data } = await supabase.auth.getClaims();
   const isSignedIn = Boolean(data?.claims?.sub);

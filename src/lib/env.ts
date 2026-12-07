@@ -1,11 +1,15 @@
 import { z } from "zod";
 
+const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+const isLocalSiteUrl = Boolean(rawSiteUrl && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(rawSiteUrl));
+const vercelHost =
+  process.env.VERCEL_ENV === "preview"
+    ? process.env.VERCEL_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL
+    : process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+
 const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : undefined) ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined) ||
+  (rawSiteUrl && !(process.env.VERCEL === "1" && isLocalSiteUrl) ? rawSiteUrl : undefined) ||
+  (vercelHost ? `https://${vercelHost}` : undefined) ||
   "http://localhost:3000";
 
 const publishableKey =

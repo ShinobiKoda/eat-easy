@@ -1,9 +1,9 @@
 import "server-only";
 
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { env } from "@/lib/env";
 import { sendEmail } from "@/lib/email/send";
 import { accountExists, resetPassword, verifyEmail } from "@/lib/email/templates";
+import { getRequestOrigin } from "@/lib/request-origin";
 import { createAdminClient } from "@/lib/supabase/server";
 
 /**
@@ -12,10 +12,8 @@ import { createAdminClient } from "@/lib/supabase/server";
  * then email the code and a link back to /auth/callback, which verifies the token hash.
  */
 
-const site = () => env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-
-function callbackLink(tokenHash: string, type: EmailOtpType, next: string) {
-  const url = new URL("/auth/callback", site());
+function callbackLink(siteUrl: string, tokenHash: string, type: EmailOtpType, next: string) {
+  const url = new URL("/auth/callback", siteUrl);
   url.searchParams.set("token_hash", tokenHash);
   url.searchParams.set("type", type);
   url.searchParams.set("next", next);
@@ -45,14 +43,15 @@ export async function createAccountAndEmail(input: { email: string; password: st
     return { ok: false, reason: "failed" };
   }
 
+  const siteUrl = await getRequestOrigin();
   const { email_otp, hashed_token, verification_type } = data.properties;
   await sendEmail(
     verifyEmail({
       to: input.email,
-      siteUrl: site(),
+      siteUrl,
       name: input.fullName,
       code: email_otp,
-      link: callbackLink(hashed_token, verification_type as EmailOtpType, "/home"),
+      link: callbackLink(siteUrl, hashed_token, verification_type as EmailOtpType, "/home"),
     }),
   );
   return { ok: true };
@@ -71,8 +70,9 @@ export async function sendVerificationCode(email: string) {
     return;
   }
 
+  const siteUrl = await getRequestOrigin();
   if (data.user.email_confirmed_at) {
-    await sendEmail(accountExists({ to: email, siteUrl: site() }));
+    await sendEmail(accountExists({ to: email, siteUrl }));
     return;
   }
 
@@ -80,10 +80,10 @@ export async function sendVerificationCode(email: string) {
   await sendEmail(
     verifyEmail({
       to: email,
-      siteUrl: site(),
+      siteUrl,
       name: data.user.user_metadata?.full_name as string | undefined,
       code: email_otp,
-      link: callbackLink(hashed_token, "magiclink", "/home"),
+      link: callbackLink(siteUrl, hashed_token, "magiclink", "/home"),
     }),
   );
 }
@@ -96,7 +96,8 @@ export async function sendPasswordReset(email: string) {
     if (error.status !== 404 && error.code !== "user_not_found") console.error("[auth] generateLink(recovery) failed", error.code, error.message);
     return;
   }
+  const siteUrl = await getRequestOrigin();
   await sendEmail(
-    resetPassword({ to: email, siteUrl: site(), link: callbackLink(data.properties.hashed_token, "recovery", "/reset-password") }),
+    resetPassword({ to: email, siteUrl, link: callbackLink(siteUrl, data.properties.hashed_token, "recovery", "/reset-password") }),
   );
 }

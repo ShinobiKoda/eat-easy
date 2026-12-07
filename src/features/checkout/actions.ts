@@ -3,8 +3,8 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import { sendOrderReceiptEmail } from "@/features/orders/emails";
 import { getCurrentUser } from "@/lib/auth";
-import { env } from "@/lib/env";
 import { rememberGuestOrder } from "@/lib/guest";
+import { getRequestOrigin } from "@/lib/request-origin";
 import { initializeTransaction, isPaystackConfigured } from "@/lib/paystack";
 import { byIp, byUser, rateLimit } from "@/lib/rate-limit";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
@@ -161,12 +161,13 @@ export async function placeOrder(input: CheckoutInput): Promise<Result<{ payment
     }
 
     try {
+      const origin = await getRequestOrigin();
       const tx = await initializeTransaction({
         email: guestEmail,
         amountKobo: order.total_kobo,
         currency: order.currency,
         reference: order.reference,
-        callbackUrl: `${env.NEXT_PUBLIC_SITE_URL}${trackingPath}`,
+        callbackUrl: `${origin}${trackingPath}`,
         metadata: { order_id: order.id, guest_email: guestEmail },
       });
       await admin.from("orders").update({ payment_url: tx.authorization_url }).eq("id", order.id);
@@ -216,12 +217,13 @@ export async function placeOrder(input: CheckoutInput): Promise<Result<{ payment
   }
 
   try {
+    const origin = await getRequestOrigin();
     const tx = await initializeTransaction({
       email: user.email,
       amountKobo: order.total_kobo,
       currency: order.currency,
       reference: order.reference,
-      callbackUrl: `${env.NEXT_PUBLIC_SITE_URL}/orders/${order.id}`,
+      callbackUrl: `${origin}/orders/${order.id}`,
       metadata: { order_id: order.id, user_id: user.id },
     });
     await admin.from("orders").update({ payment_url: tx.authorization_url }).eq("id", order.id);

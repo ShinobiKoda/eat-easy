@@ -16,7 +16,7 @@ async function loadAuthorizedOrder(orderId: string, guestToken?: string) {
   const user = await getCurrentUser();
   if (user) {
     const order = await getMyOrder(orderId);
-    return { order, user, token: null as string | null };
+    if (order) return { order, user, token: null as string | null };
   }
   const token = await resolveGuestOrderToken(orderId, guestToken);
   if (!token) return { order: null, user: null, token: null as string | null };
@@ -61,7 +61,7 @@ export async function resumePayment(
 
 export async function cancelOrder(orderId: string, guestToken?: string): Promise<{ error?: string }> {
   const user = await getCurrentUser();
-  if (user) {
+  if (user && (await getMyOrder(orderId))) {
     const supabase = await createClient();
     const { error } = await supabase.rpc("cancel_my_order", { p_order_id: orderId });
     if (error) return { error: error.code === "P0001" ? error.message : "Couldn't cancel this order." };

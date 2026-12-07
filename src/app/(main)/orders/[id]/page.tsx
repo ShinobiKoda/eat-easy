@@ -54,7 +54,8 @@ async function Order({ params, searchParams }: Pick<PageProps<"/orders/[id]">, "
 
   if (user) {
     order = await getMyOrder(id);
-  } else {
+  }
+  if (!order) {
     const resolved = await resolveGuestOrderToken(id, queryToken);
     if (resolved) {
       guestToken = resolved;
@@ -64,14 +65,14 @@ async function Order({ params, searchParams }: Pick<PageProps<"/orders/[id]">, "
 
   if (!order) notFound();
 
-  const isGuestOrder = !user;
+  const isGuestOrder = Boolean(guestToken);
 
   // Returning from Paystack (or a missed webhook): ask Paystack for the truth, then reload.
   if (order.status === "pending_payment" && order.payment_url && isPaystackConfigured()) {
     try {
       const result = await confirmPayment(order.reference);
       if (result !== "pending") {
-        order = (user ? await getMyOrder(id) : guestToken ? await getGuestOrder(id, guestToken) : null) ?? order;
+        order = (guestToken ? await getGuestOrder(id, guestToken) : await getMyOrder(id)) ?? order;
       }
     } catch (err) {
       console.error("[order page] payment check failed", err);

@@ -64,6 +64,16 @@ describe("seo origin helpers", () => {
 
     vi.stubEnv("VERCEL_URL", "");
     expect(getSiteUrl()).toBe("https://eat-easy.vercel.app");
+
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "eat-easy-prod.vercel.app");
+    vi.stubEnv("VERCEL_URL", "eat-easy-preview.vercel.app");
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(getSiteUrl()).toBe("https://eat-easy-prod.vercel.app");
+
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(getSiteUrl()).toBe("https://eat-easy-preview.vercel.app");
   });
 
   it("escapes opening angle brackets in serialized JSON-LD", () => {
