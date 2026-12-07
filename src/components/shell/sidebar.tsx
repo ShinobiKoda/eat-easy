@@ -26,8 +26,12 @@ function navFor(user: SidebarUser): { title: string; items: NavItem[] }[] {
         { href: "/orders", label: "My orders", icon: "receipt" },
         { href: "/rewards", label: "Rewards", icon: "gift" },
         { href: "/profile", label: "Profile", icon: "user" },
+        { href: "/help", label: "Help & FAQ", icon: "help" },
       ]
-    : [{ href: "/restaurants", label: "Restaurants", icon: "store" }];
+    : [
+        { href: "/restaurants", label: "Restaurants", icon: "store" },
+        { href: "/help", label: "Help & FAQ", icon: "help" },
+      ];
   const work: NavItem[] = [];
   if (user?.role === "staff" || user?.role === "admin") work.push({ href: "/staff", label: "Kitchen board", icon: "chef" });
   if (user?.role === "admin") work.push({ href: "/admin", label: "Admin", icon: "chart" });

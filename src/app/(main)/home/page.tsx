@@ -7,6 +7,7 @@ import { RestaurantCard } from "@/features/catalog/components/restaurant-card";
 import { getRestaurants } from "@/features/catalog/data";
 import { StatusBadge } from "@/features/orders/components/status-badge";
 import { getMyOrders } from "@/features/orders/data";
+import { getMyAddresses } from "@/features/profile/data";
 import { WelcomeDiscountModal } from "@/features/rewards/components/welcome-discount-modal";
 import { getWelcomeOffer } from "@/features/rewards/data";
 import { requireUser } from "@/lib/auth";
@@ -36,14 +37,34 @@ export default async function HomePage() {
 
 async function Welcome() {
   const user = await requireUser();
-  const [orders, welcomeOffer] = await Promise.all([getMyOrders(), getWelcomeOffer()]);
+  const [orders, welcomeOffer, addresses] = await Promise.all([
+    getMyOrders(),
+    getWelcomeOffer(),
+    getMyAddresses(),
+  ]);
   const active = orders.filter((o) => ["paid", "preparing", "ready"].includes(o.status));
+  const defaultAddress = addresses.find((a) => a.isDefault) ?? addresses[0] ?? null;
   const name = user.fullName?.split(" ")[0] ?? "there";
 
   return (
     <section className="flex flex-col gap-4">
       <WelcomeDiscountModal offer={welcomeOffer} />
-      <h1 className="font-display text-3xl font-bold tracking-tight text-fg">Hi {name} 👋</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-fg">Hi {name} 👋</h1>
+        <Link
+          href="/profile#addresses"
+          className="inline-flex max-w-full items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm shadow-sm ring-1 ring-line transition hover:bg-hover"
+        >
+          <span className="size-2 shrink-0 rounded-full bg-brand-500" aria-hidden />
+          {defaultAddress ? (
+            <span className="truncate text-fg-muted">
+              Delivering to <span className="font-semibold text-fg">{defaultAddress.label}</span> · {defaultAddress.line}
+            </span>
+          ) : (
+            <span className="font-semibold text-accent">Set your delivery address →</span>
+          )}
+        </Link>
+      </div>
       {active.map((o) => (
         <Link key={o.id} href={`/orders/${o.id}`} className="flex items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-plum-500 to-plum-700 p-5 text-white shadow-lg">
           <div>

@@ -173,6 +173,7 @@ export default async function LandingPage() {
             <Link href="/signup" className="hover:text-white">Sign up</Link>
             <a href="#how" className="hover:text-white">How it works</a>
             <Link href="/login" className="hover:text-white">Log in</Link>
+            <Link href="/help" className="hover:text-white">Help &amp; FAQ</Link>
           </nav>
         </div>
         <BigWordmark text="Eat Easy" />

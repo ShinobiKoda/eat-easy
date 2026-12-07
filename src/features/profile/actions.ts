@@ -280,6 +280,8 @@ export async function saveAddress(input: {
   label: string;
   line: string;
   isDefault?: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
 }): Promise<{ ok: true; address: SavedAddress } | { ok: false; error: string; fieldErrors?: Record<string, string[] | undefined> }> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Please log in to continue." };
@@ -307,6 +309,17 @@ export async function saveAddress(input: {
 
   if (error) {
     return { ok: false, error: addressDbError(error, "Couldn't save that address. Please try again.") };
+  }
+
+  if (parsed.data.latitude !== undefined || parsed.data.longitude !== undefined) {
+    const { error: coordsError } = await supabase
+      .from("addresses")
+      .update({
+        latitude: parsed.data.latitude ?? null,
+        longitude: parsed.data.longitude ?? null,
+      })
+      .eq("id", data.id);
+    if (coordsError) console.warn("[profile] address coords update failed", coordsError.message);
   }
 
   refresh();

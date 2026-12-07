@@ -50,7 +50,7 @@ async function ProfileContent() {
         <ProfileDetailsForm email={profile.email} fullName={profile.fullName} phone={profile.phone} />
       </section>
 
-      <section className={card}>
+      <section id="addresses" className={`${card} scroll-mt-24`}>
         <h2 className="mb-1 font-display text-xl font-bold text-fg">Saved addresses</h2>
         <p className="mb-5 text-sm text-fg-subtle">Choose a default address for faster delivery checkout.</p>
         <AddressesSection addresses={addresses} />

@@ -64,6 +64,9 @@ export const icons = {
   sparkles: (p: SVGProps<SVGSVGElement>) => (
     <Icon {...p}><path d="m12 3 1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3Z" /><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" /></Icon>
   ),
+  help: (p: SVGProps<SVGSVGElement>) => (
+    <Icon {...p}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2.1-2.4 3.5" /><circle cx="12" cy="17.2" r=".5" fill="currentColor" /></Icon>
+  ),
 };
 
 export type IconName = keyof typeof icons;

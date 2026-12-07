@@ -44,6 +44,8 @@ export const addressSchema = z.object({
     .union([z.boolean(), z.literal("on"), z.literal("true"), z.literal("false"), z.literal("")])
     .optional()
     .transform((v) => v === true || v === "on" || v === "true"),
+  latitude: z.number().finite().min(-90).max(90).nullable().optional(),
+  longitude: z.number().finite().min(-180).max(180).nullable().optional(),
 });
 
 export type ProfileDetailsInput = z.infer<typeof profileDetailsSchema>;
