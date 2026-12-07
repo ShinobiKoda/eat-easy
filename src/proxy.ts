@@ -21,9 +21,13 @@ function matches(pathname: string, prefixes: string[]) {
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
+  const supabaseKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    supabaseKey!,
     {
       cookies: {
         getAll() {
@@ -68,6 +72,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Everything except static assets, images and the payment webhook.
-    "/((?!_next/static|_next/image|favicon.ico|images/|sounds/|api/webhooks/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp3|txt|xml|json)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|images/|sounds/|api/webhooks/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp3|txt|xml|json|webmanifest)$).*)",
   ],
 };
