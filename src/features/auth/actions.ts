@@ -2,10 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { env } from "@/lib/env";
-import { createAccountAndEmail, sendPasswordReset, sendVerificationCode } from "./emails";
 import { byIp, byValue, rateLimit, type RateLimitRule } from "@/lib/rate-limit";
+import { getRequestOrigin } from "@/lib/request-origin";
 import { createClient } from "@/lib/supabase/server";
+import { createAccountAndEmail, sendPasswordReset, sendVerificationCode } from "./emails";
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -139,13 +139,19 @@ export async function signInWithGoogle(formData: FormData) {
   const limit = await rateLimit("auth.oauth", [byIp()], LIMITS.oauthIp);
   if (!limit.ok) redirect("/login?error=rate");
 
-  const supabase = await createClient();
+  const [supabase, origin] = await Promise.all([createClient(), getRequestOrigin()]);
   const next = safeNext(formData.get("next"));
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(next)}` },
+    options: {
+      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+      queryParams: { prompt: "select_account" },
+    },
   });
-  if (error || !data.url) redirect("/login?error=oauth");
+  if (error || !data.url) {
+    console.error("[auth] signInWithGoogle failed", error?.message);
+    redirect("/login?error=oauth");
+  }
   redirect(data.url);
 }
 

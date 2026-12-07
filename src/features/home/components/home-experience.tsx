@@ -148,92 +148,172 @@ export function HomeExperience({ data }: { data: HomeDashboardData }) {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs font-bold tracking-[0.16em] text-plum-100 uppercase">
-                Your Eat Easy hub
+                {data.isGuest ? "Explore Eat Easy" : "Your Eat Easy hub"}
               </p>
               <h1 className="mt-1 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-                {greetingFor(nowMs)}, {data.firstName} 👋
+                {data.isGuest
+                  ? "Hungry? Let's find your next favorite 👋"
+                  : `${greetingFor(nowMs)}, ${data.firstName} 👋`}
               </h1>
               <p className="mt-1.5 text-sm text-plum-100">
-                Personalized picks, live deals, and quick reorders tailored to your taste.
+                {data.isGuest
+                  ? "Browse local kitchens, run 1 free AI pick or meal combo, and check out as a guest with email tracking."
+                  : "Personalized picks, live deals, and quick reorders tailored to your taste."}
               </p>
             </div>
 
-            <Link
-              href="/profile#addresses"
-              className="inline-flex max-w-full items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md ring-1 ring-white/20 transition hover:bg-white/25"
-            >
-              <span className="size-2 shrink-0 rounded-full bg-brand-400" aria-hidden />
-              {data.defaultAddress ? (
-                <span className="truncate">
-                  {data.defaultAddress.label} · {data.defaultAddress.line}
-                  {nearestEta ? ` · Fastest ${nearestEta.etaLabel}` : ""}
-                </span>
-              ) : (
-                <span>Set delivery address →</span>
-              )}
-            </Link>
+            {data.isGuest ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/signup?next=/home"
+                  className="inline-flex h-10 items-center rounded-full bg-white px-4 text-xs font-bold text-plum-700 shadow-sm transition hover:bg-brand-50"
+                >
+                  Create free account
+                </Link>
+                <Link
+                  href="/login?next=/home"
+                  className="inline-flex h-10 items-center rounded-full bg-white/15 px-4 text-xs font-semibold text-white backdrop-blur-md ring-1 ring-white/20 transition hover:bg-white/25"
+                >
+                  Log in
+                </Link>
+              </div>
+            ) : (
+              <Link
+                href="/profile#addresses"
+                className="inline-flex max-w-full items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md ring-1 ring-white/20 transition hover:bg-white/25"
+              >
+                <span className="size-2 shrink-0 rounded-full bg-brand-400" aria-hidden />
+                {data.defaultAddress ? (
+                  <span className="truncate">
+                    {data.defaultAddress.label} · {data.defaultAddress.line}
+                    {nearestEta ? ` · Fastest ${nearestEta.etaLabel}` : ""}
+                  </span>
+                ) : (
+                  <span>Set delivery address →</span>
+                )}
+              </Link>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Link
-              href="/rewards"
-              className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
-            >
-              <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">Reward points</p>
-              <p className="mt-1 font-display text-2xl font-bold tabular-nums">
-                {data.pointsBalance.toLocaleString()} <span className="text-sm font-medium">pts</span>
-              </p>
-              <p className="mt-1 text-xs text-white/75 group-hover:text-white">
-                {data.isLuckyDayToday ? "✨ Lucky Day 2× points active →" : "Redeem discounts →"}
-              </p>
-            </Link>
+            {data.isGuest ? (
+              <>
+                <Link
+                  href="/restaurants"
+                  className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
+                >
+                  <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">Kitchens</p>
+                  <p className="mt-1 font-display text-2xl font-bold tabular-nums">
+                    {data.restaurantCoords.length || "Live"} <span className="text-sm font-medium">open</span>
+                  </p>
+                  <p className="mt-1 text-xs text-white/75 group-hover:text-white">
+                    Browse all restaurants →
+                  </p>
+                </Link>
 
-            <Link
-              href="/rewards"
-              className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
-            >
-              <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">
-                {data.currentStreakWeeks > 0 ? `Streak · 🔥 ${data.currentStreakWeeks}w` : "Weekly streak"}
-              </p>
-              <p className="mt-1 font-display text-2xl font-bold tabular-nums">
-                {data.weeklyOrders}{" "}
-                <span className="text-sm font-medium">
-                  {data.nextMilestone ? `/ ${data.nextMilestone.threshold} orders` : "orders"}
-                </span>
-              </p>
-              <p className="mt-1 text-xs text-white/75 group-hover:text-white">
-                {data.nextMilestone
-                  ? `${data.nextMilestone.threshold - data.weeklyOrders} away from ${data.nextMilestone.percent}% off`
-                  : "All milestones unlocked!"}
-              </p>
-            </Link>
+                <Link
+                  href="/assistant"
+                  className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
+                >
+                  <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">AI Assistant</p>
+                  <p className="mt-1 font-display text-2xl font-bold tabular-nums">
+                    {data.guestAiTrialUsed ? "Used" : "1 free"}{" "}
+                    <span className="text-sm font-medium">{data.guestAiTrialUsed ? "trial" : "try"}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-white/75 group-hover:text-white">
+                    {data.guestAiTrialUsed ? "Sign up for unlimited →" : "Mood picks & combos →"}
+                  </p>
+                </Link>
 
-            <a
-              href="#deals"
-              className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
-            >
-              <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">Active deals</p>
-              <p className="mt-1 font-display text-2xl font-bold tabular-nums">
-                {data.deals.length} <span className="text-sm font-medium">{data.deals.length === 1 ? "offer" : "offers"}</span>
-              </p>
-              <p className="mt-1 text-xs text-white/75 group-hover:text-white">
-                {bestDeal ? `Up to ${dealHeadline(bestDeal)}` : "Check flash bites →"}
-              </p>
-            </a>
+                <a
+                  href="#deals"
+                  className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
+                >
+                  <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">Active deals</p>
+                  <p className="mt-1 font-display text-2xl font-bold tabular-nums">
+                    {data.deals.length} <span className="text-sm font-medium">{data.deals.length === 1 ? "offer" : "offers"}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-white/75 group-hover:text-white">
+                    {bestDeal ? `Up to ${dealHeadline(bestDeal)}` : "Check flash bites →"}
+                  </p>
+                </a>
 
-            <Link
-              href="/profile#dietary"
-              className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
-            >
-              <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">Guardrails</p>
-              <p className="mt-1 font-display text-2xl font-bold tabular-nums">
-                {data.allergens.length + data.dietaryTags.length}
-                <span className="text-sm font-medium"> saved</span>
-              </p>
-              <p className="mt-1 text-xs text-white/75 group-hover:text-white">
-                {hasAllergens ? "Filtering menus for safety →" : "Set allergies & diet →"}
-              </p>
-            </Link>
+                <Link
+                  href="/signup?next=/home"
+                  className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
+                >
+                  <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">Personalize</p>
+                  <p className="mt-1 font-display text-2xl font-bold">
+                    30% <span className="text-sm font-medium">welcome off</span>
+                  </p>
+                  <p className="mt-1 text-xs text-white/75 group-hover:text-white">
+                    Favorites, streaks &amp; diet safety →
+                  </p>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/rewards"
+                  className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
+                >
+                  <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">Reward points</p>
+                  <p className="mt-1 font-display text-2xl font-bold tabular-nums">
+                    {data.pointsBalance.toLocaleString()} <span className="text-sm font-medium">pts</span>
+                  </p>
+                  <p className="mt-1 text-xs text-white/75 group-hover:text-white">
+                    {data.isLuckyDayToday ? "✨ Lucky Day 2× points active →" : "Redeem discounts →"}
+                  </p>
+                </Link>
+
+                <Link
+                  href="/rewards"
+                  className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
+                >
+                  <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">
+                    {data.currentStreakWeeks > 0 ? `Streak · 🔥 ${data.currentStreakWeeks}w` : "Weekly streak"}
+                  </p>
+                  <p className="mt-1 font-display text-2xl font-bold tabular-nums">
+                    {data.weeklyOrders}{" "}
+                    <span className="text-sm font-medium">
+                      {data.nextMilestone ? `/ ${data.nextMilestone.threshold} orders` : "orders"}
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs text-white/75 group-hover:text-white">
+                    {data.nextMilestone
+                      ? `${data.nextMilestone.threshold - data.weeklyOrders} away from ${data.nextMilestone.percent}% off`
+                      : "All milestones unlocked!"}
+                  </p>
+                </Link>
+
+                <a
+                  href="#deals"
+                  className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
+                >
+                  <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">Active deals</p>
+                  <p className="mt-1 font-display text-2xl font-bold tabular-nums">
+                    {data.deals.length} <span className="text-sm font-medium">{data.deals.length === 1 ? "offer" : "offers"}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-white/75 group-hover:text-white">
+                    {bestDeal ? `Up to ${dealHeadline(bestDeal)}` : "Check flash bites →"}
+                  </p>
+                </a>
+
+                <Link
+                  href="/profile#dietary"
+                  className="group rounded-2xl bg-white/10 p-4 backdrop-blur-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
+                >
+                  <p className="text-[11px] font-bold tracking-wide text-plum-100 uppercase">Guardrails</p>
+                  <p className="mt-1 font-display text-2xl font-bold tabular-nums">
+                    {data.allergens.length + data.dietaryTags.length}
+                    <span className="text-sm font-medium"> saved</span>
+                  </p>
+                  <p className="mt-1 text-xs text-white/75 group-hover:text-white">
+                    {hasAllergens ? "Filtering menus for safety →" : "Set allergies & diet →"}
+                  </p>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </motion.section>
@@ -244,7 +324,7 @@ export function HomeExperience({ data }: { data: HomeDashboardData }) {
           {data.activeOrders.map((o) => (
             <Link
               key={o.id}
-              href={`/orders/${o.id}`}
+              href={o.guestToken ? `/orders/${o.id}?t=${encodeURIComponent(o.guestToken)}` : `/orders/${o.id}`}
               className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:ring-plum-300"
             >
               <div className="flex items-center gap-3.5">
@@ -276,8 +356,11 @@ export function HomeExperience({ data }: { data: HomeDashboardData }) {
             <p className="text-xs font-bold tracking-[0.14em] text-brand-500 uppercase">Limited-time savings</p>
             <h2 className="font-display text-2xl font-bold text-fg">Flash deals &amp; active offers</h2>
           </div>
-          <Link href="/rewards" className="text-sm font-semibold text-accent hover:underline">
-            All coupons &amp; rewards →
+          <Link
+            href={data.isGuest ? "/signup?next=/rewards" : "/rewards"}
+            className="text-sm font-semibold text-accent hover:underline"
+          >
+            {data.isGuest ? "Sign up for welcome perks →" : "All coupons & rewards →"}
           </Link>
         </div>
 
@@ -574,7 +657,9 @@ export function HomeExperience({ data }: { data: HomeDashboardData }) {
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <Link
-                      href={`/orders/${o.id}`}
+                      href={
+                        o.guestToken ? `/orders/${o.id}?t=${encodeURIComponent(o.guestToken)}` : `/orders/${o.id}`
+                      }
                       className="truncate font-display text-base font-bold text-fg hover:text-accent"
                     >
                       {o.restaurantName}
@@ -587,10 +672,39 @@ export function HomeExperience({ data }: { data: HomeDashboardData }) {
                   <span className="text-sm font-bold text-fg tabular-nums">
                     {formatMoney(o.totalKobo, o.currency)} · {o.itemCount} {o.itemCount === 1 ? "item" : "items"}
                   </span>
-                  <ReorderButton orderId={o.id} />
+                  <ReorderButton orderId={o.id} guestToken={o.guestToken} />
                 </div>
               </article>
             ))}
+          </div>
+        </section>
+      )}
+
+      {/* 5b. Guest Personalization Callout */}
+      {data.isGuest && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold tracking-[0.14em] text-accent uppercase">Personalized experience</p>
+            <h2 className="mt-1 font-display text-xl font-bold text-fg">
+              Want Eat Easy tailored to your taste?
+            </h2>
+            <p className="mt-1 text-sm text-fg-muted">
+              Sign up free to save favorite dishes, screen menus for allergies automatically, unlock 30% off your first account order, and earn weekly streak rewards.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/signup?next=/home"
+              className="inline-flex h-10 items-center rounded-xl bg-gradient-to-r from-brand-400 to-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
+            >
+              Create free account
+            </Link>
+            <Link
+              href="/login?next=/home"
+              className="inline-flex h-10 items-center rounded-xl bg-fill px-4 text-sm font-semibold text-fg transition hover:bg-hover"
+            >
+              Log in
+            </Link>
           </div>
         </section>
       )}

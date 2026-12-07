@@ -3,7 +3,18 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Routes anyone can open. Everything else requires a session.
 const PUBLIC_PREFIXES = [
-  "/login", "/signup", "/verify", "/forgot-password", "/auth", "/restaurants", "/help", "/api/search",
+  "/home",
+  "/restaurants",
+  "/assistant",
+  "/checkout",
+  "/orders",
+  "/help",
+  "/api/search",
+  "/login",
+  "/signup",
+  "/verify",
+  "/forgot-password",
+  "/auth",
   // Email previews; the route itself 404s in production.
   ...(process.env.NODE_ENV === "production" ? [] : ["/dev"]),
 ];
@@ -42,6 +53,13 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
+
+  // Rescue OAuth redirects that land on "/" if the current origin wasn't in Supabase's allowlist.
+  if (request.nextUrl.pathname === "/" && request.nextUrl.searchParams.has("code")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    return NextResponse.redirect(url);
+  }
 
   // getClaims() verifies the JWT; do not run code between createServerClient and this call.
   const { data } = await supabase.auth.getClaims();

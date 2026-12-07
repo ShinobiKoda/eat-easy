@@ -6,8 +6,14 @@ import { NotificationToggle } from "@/components/ui/notification-toggle";
 import { Pagination } from "@/components/ui/pagination";
 import { ReorderButton } from "@/features/orders/components/reorder-button";
 import { StatusBadge } from "@/features/orders/components/status-badge";
-import { getMyOrdersPage, ORDERS_PAGE_SIZE, type OrderListFilter } from "@/features/orders/data";
-import { requireUser } from "@/lib/auth";
+import {
+  getGuestOrdersFromGrants,
+  getMyOrdersPage,
+  ORDERS_PAGE_SIZE,
+  type OrderListFilter,
+} from "@/features/orders/data";
+import { getCurrentUser } from "@/lib/auth";
+import { getGuestOrderGrants } from "@/lib/guest";
 import { formatMoney } from "@/lib/money";
 import { buildPageHref, parsePage } from "@/lib/pagination";
 
@@ -40,7 +46,87 @@ const FILTERS: { id: OrderListFilter; label: string }[] = [
 const dateFmt = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" });
 
 async function OrderList({ searchParams }: { searchParams: PageProps<"/orders">["searchParams"] }) {
-  await requireUser();
+  const user = await getCurrentUser();
+
+  if (!user) {
+    const grants = await getGuestOrderGrants();
+    const guestOrders = await getGuestOrdersFromGrants(grants);
+
+    return (
+      <div className="flex flex-col gap-6">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-line">
+          <div className="max-w-lg">
+            <p className="text-xs font-bold tracking-[0.14em] text-accent uppercase">Guest orders</p>
+            <p className="mt-1 text-sm text-fg-muted">
+              Showing recent guest orders placed from this browser. Want permanent history across devices, loyalty points &amp; streak bonuses?
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/signup?next=/orders"
+              className="inline-flex h-9 items-center rounded-xl bg-gradient-to-r from-brand-400 to-brand-500 px-3.5 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
+            >
+              Sign up free
+            </Link>
+            <Link
+              href="/login?next=/orders"
+              className="inline-flex h-9 items-center rounded-xl bg-fill px-3.5 text-xs font-semibold text-fg transition hover:bg-hover"
+            >
+              Log in
+            </Link>
+          </div>
+        </section>
+
+        {guestOrders.length === 0 ? (
+          <div className="rounded-3xl bg-surface p-12 text-center shadow-sm ring-1 ring-line">
+            <p className="text-lg font-semibold">No guest orders on this browser yet</p>
+            <p className="mt-1 text-sm text-fg-subtle">
+              Or open the tracking link sent to your email receipt.
+            </p>
+            <Link href="/restaurants" className="mt-3 inline-block font-semibold text-accent hover:underline">
+              Find something to eat
+            </Link>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {guestOrders.map((o) => {
+              const count = o.order_items.reduce((s, i) => s + i.quantity, 0);
+              const href = o.guest_token
+                ? `/orders/${o.id}?t=${encodeURIComponent(o.guest_token)}`
+                : `/orders/${o.id}`;
+              return (
+                <li
+                  key={o.id}
+                  className="flex flex-col gap-3 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-line transition hover:ring-plum-300"
+                >
+                  <div className="flex flex-wrap items-center gap-4">
+                    <Link href={href} className="min-w-0 flex-1">
+                      <p className="font-semibold text-fg hover:text-accent">{o.restaurants?.name}</p>
+                      <p className="text-sm text-fg-subtle">
+                        {dateFmt.format(new Date(o.created_at))} · {count} item{count === 1 ? "" : "s"}
+                        {o.guest_email ? ` · ${o.guest_email}` : ""}
+                      </p>
+                      {o.scheduled_for && (
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                          📅 Scheduled · {dateFmt.format(new Date(o.scheduled_for))}
+                        </span>
+                      )}
+                    </Link>
+                    <StatusBadge status={o.status} />
+                    <p className="w-24 text-right font-bold text-fg tabular-nums">
+                      {formatMoney(o.total_kobo, o.currency)}
+                    </p>
+                    <ReorderButton orderId={o.id} guestToken={o.guest_token ?? undefined} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    );
+  }
+
   const sp = await searchParams;
   const rawStatus = Array.isArray(sp.status) ? sp.status[0] : sp.status;
   const filter: OrderListFilter =

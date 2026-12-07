@@ -1,7 +1,7 @@
 import type { MenuItem, Restaurant } from "@/features/catalog/data";
 
 export const SITE_NAME = "Eat Easy";
-export const DEFAULT_OG_IMAGE = "/og-image.png";
+export const DEFAULT_OG_IMAGE = "/og-image.jpg";
 export const DEFAULT_TITLE = "Eat Easy — Order What You're Craving, Without the Hassle";
 export const DEFAULT_DESCRIPTION =
   "Order from local kitchens in Lagos, get AI-picked dishes and full meal combos tailored to your mood and dietary needs, and earn weekly rewards.";
@@ -17,17 +17,26 @@ function normalizeOrigin(raw: string | undefined): string | null {
   }
 }
 
+function isLocalOrigin(origin: string): boolean {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+}
+
 /**
  * Resolves the canonical public origin for metadata, sitemaps, robots.txt, and JSON-LD.
- * Falls back safely through Vercel env variables to the production host.
+ * Falls back safely through Vercel env variables to the production host, and ignores
+ * localhost NEXT_PUBLIC_SITE_URL values accidentally carried into Vercel deployments.
  */
 export function getSiteUrl(): string {
-  return (
-    normalizeOrigin(process.env.NEXT_PUBLIC_SITE_URL) ??
-    normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL) ??
-    normalizeOrigin(process.env.VERCEL_URL) ??
-    "https://eat-easy.vercel.app"
-  );
+  const explicit = normalizeOrigin(process.env.NEXT_PUBLIC_SITE_URL);
+  const usableExplicit =
+    explicit && !(process.env.VERCEL === "1" && isLocalOrigin(explicit)) ? explicit : null;
+  if (usableExplicit) return usableExplicit;
+
+  const prod = normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+  const preview = normalizeOrigin(process.env.VERCEL_URL);
+  if (process.env.VERCEL_ENV === "preview" && preview) return preview;
+
+  return prod ?? preview ?? "https://eat-easy.vercel.app";
 }
 
 export function absoluteUrl(path: string): string {

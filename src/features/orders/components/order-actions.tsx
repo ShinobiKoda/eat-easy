@@ -8,7 +8,15 @@ import { CookingLoader } from "@/components/ui/cooking-loader";
 import { FormMessage } from "@/components/ui/field";
 import { cancelOrder, checkPayment, resumePayment } from "../actions";
 
-export function PendingPaymentActions({ orderId, hasPaymentLink }: { orderId: string; hasPaymentLink: boolean }) {
+export function PendingPaymentActions({
+  orderId,
+  hasPaymentLink,
+  guestToken,
+}: {
+  orderId: string;
+  hasPaymentLink: boolean;
+  guestToken?: string;
+}) {
   const router = useRouter();
   const [paying, startPay] = useTransition();
   const [cancelling, startCancel] = useTransition();
@@ -24,7 +32,7 @@ export function PendingPaymentActions({ orderId, hasPaymentLink }: { orderId: st
             onClick={() =>
               startPay(async () => {
                 setError(undefined);
-                const res = await resumePayment(orderId);
+                const res = await resumePayment(orderId, guestToken);
                 if (res.url) window.location.assign(res.url);
                 else if (res.error) setError(res.error);
                 else router.refresh();
@@ -34,7 +42,11 @@ export function PendingPaymentActions({ orderId, hasPaymentLink }: { orderId: st
             Complete payment
           </Button>
         )}
-        <Button variant="secondary" pending={cancelling} onClick={() => startCancel(async () => setError((await cancelOrder(orderId)).error))}>
+        <Button
+          variant="secondary"
+          pending={cancelling}
+          onClick={() => startCancel(async () => setError((await cancelOrder(orderId, guestToken)).error))}
+        >
           Cancel order
         </Button>
       </div>
@@ -49,7 +61,15 @@ const MAX_TRIES = 20; // about a minute
  * Shown when the customer lands back here from Paystack and the order isn't marked paid
  * yet: keeps asking Paystack for a minute instead of offering a dead checkout link.
  */
-export function AwaitingPayment({ orderId, hasPaymentLink }: { orderId: string; hasPaymentLink: boolean }) {
+export function AwaitingPayment({
+  orderId,
+  hasPaymentLink,
+  guestToken,
+}: {
+  orderId: string;
+  hasPaymentLink: boolean;
+  guestToken?: string;
+}) {
   const router = useRouter();
   const [gaveUp, setGaveUp] = useState(false);
 
@@ -59,7 +79,7 @@ export function AwaitingPayment({ orderId, hasPaymentLink }: { orderId: string; 
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
       if (stopped) return;
-      const { status } = await checkPayment(orderId).catch(() => ({ status: "pending_payment" as const }));
+      const { status } = await checkPayment(orderId, guestToken).catch(() => ({ status: "pending_payment" as const }));
       if (stopped) return;
       if (status !== "pending_payment") return router.refresh();
       if (++tries >= MAX_TRIES) return setGaveUp(true);
@@ -70,7 +90,7 @@ export function AwaitingPayment({ orderId, hasPaymentLink }: { orderId: string; 
       stopped = true;
       clearTimeout(timer);
     };
-  }, [orderId, router]);
+  }, [orderId, guestToken, router]);
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -79,7 +99,7 @@ export function AwaitingPayment({ orderId, hasPaymentLink }: { orderId: string; 
           <p className="text-fg-muted">
             Paystack hasn&apos;t confirmed this payment yet. If you paid, this page updates by itself once it does.
           </p>
-          <PendingPaymentActions orderId={orderId} hasPaymentLink={hasPaymentLink} />
+          <PendingPaymentActions orderId={orderId} hasPaymentLink={hasPaymentLink} guestToken={guestToken} />
         </motion.div>
       ) : (
         <motion.div key="waiting" exit={{ opacity: 0 }} className="mt-4">

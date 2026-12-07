@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { DM_Sans, Mulish } from "next/font/google";
 import { themeScript } from "@/components/theme/theme";
 import {
@@ -46,6 +47,7 @@ export const metadata: Metadata = {
         url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
+        type: "image/jpeg",
         alt: "Eat Easy — Order what you're craving, without the hassle",
       },
     ],
@@ -67,13 +69,6 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-  icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/favicon.png", type: "image/png" },
-    ],
-    apple: [{ url: "/favicon.png", type: "image/png" }],
-  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -83,7 +78,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }

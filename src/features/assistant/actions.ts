@@ -1,13 +1,15 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { sanitizeAllergens, sanitizeDietaryTags } from "@/features/dietary/constants";
 import { filterSafeDishes } from "@/features/dietary/matcher";
 import { getCurrentUser } from "@/lib/auth";
 import { askGeminiJson, isGeminiConfigured } from "@/lib/gemini";
+import { hasUsedGuestAiTrial, markGuestAiTrialUsed } from "@/lib/guest";
 import { formatMoney } from "@/lib/money";
-import { byUser, rateLimit } from "@/lib/rate-limit";
+import { byIp, byUser, rateLimit } from "@/lib/rate-limit";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { buildDeterministicCombo, COMBO_BUDGET_OPTIONS, classifyDishRole } from "./combo";
 import { getCatalogIndex, type RecommendedDish, type SavedRecommendation } from "./data";
@@ -136,32 +138,59 @@ function buildComboPrompt(
 }
 
 export type GenerateRecommendationResult =
-  | { ok: true; recommendation: SavedRecommendation }
-  | { ok: false; error: string };
+  | { ok: true; recommendation: SavedRecommendation; isGuestTrial?: boolean }
+  | { ok: false; error: string; code?: "guest_limit_reached" };
 
 export async function generateRecommendation(rawInput: AssistantRequest): Promise<GenerateRecommendationResult> {
   const user = await getCurrentUser();
-  if (!user) return { ok: false, error: "Please log in to continue." };
-
   const parsed = assistantRequestSchema.safeParse(rawInput);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check your selections and try again." };
   }
   const input = parsed.data;
 
-  // Enforce both burst and daily limits per user before touching Gemini.
-  const [burstLimit, dailyLimit] = await Promise.all([
-    rateLimit("assistant.recommend.burst", [byUser(user.id)], { limit: 5, windowSeconds: 10 * 60 }),
-    rateLimit("assistant.recommend.daily", [byUser(user.id)], { limit: 15, windowSeconds: 24 * 60 * 60 }),
-  ]);
-  if (!burstLimit.ok) return { ok: false, error: burstLimit.message };
-  if (!dailyLimit.ok) return { ok: false, error: dailyLimit.message };
+  if (!user) {
+    if (await hasUsedGuestAiTrial()) {
+      return {
+        ok: false,
+        code: "guest_limit_reached",
+        error: "You've used your 1 free AI trial! Create a free account to keep getting unlimited picks and saved history.",
+      };
+    }
+    const guestLimit = await rateLimit("assistant.guest-trial", [byIp()], { limit: 2, windowSeconds: 24 * 60 * 60 });
+    if (!guestLimit.ok) {
+      return {
+        ok: false,
+        code: "guest_limit_reached",
+        error: "Free guest trial limit reached. Sign up free for unlimited AI picks & combos!",
+      };
+    }
+  } else {
+    // Enforce both burst and daily limits per signed-in user before touching Gemini.
+    const [burstLimit, dailyLimit] = await Promise.all([
+      rateLimit("assistant.recommend.burst", [byUser(user.id)], { limit: 5, windowSeconds: 10 * 60 }),
+      rateLimit("assistant.recommend.daily", [byUser(user.id)], { limit: 15, windowSeconds: 24 * 60 * 60 }),
+    ]);
+    if (!burstLimit.ok) return { ok: false, error: burstLimit.message };
+    if (!dailyLimit.ok) return { ok: false, error: dailyLimit.message };
+  }
 
-  const supabase = await createClient();
-  const [catalog, profileRes] = await Promise.all([
-    getCatalogIndex(),
-    supabase.from("profiles").select("allergens, dietary_tags").eq("id", user.id).maybeSingle(),
-  ]);
+  let catalog: Awaited<ReturnType<typeof getCatalogIndex>>;
+  let userAllergens: ReturnType<typeof sanitizeAllergens> = [];
+  let userDietaryTags: ReturnType<typeof sanitizeDietaryTags> = [];
+
+  if (user) {
+    const supabase = await createClient();
+    const [cat, profileRes] = await Promise.all([
+      getCatalogIndex(),
+      supabase.from("profiles").select("allergens, dietary_tags").eq("id", user.id).maybeSingle(),
+    ]);
+    catalog = cat;
+    userAllergens = sanitizeAllergens(profileRes.data?.allergens);
+    userDietaryTags = sanitizeDietaryTags(profileRes.data?.dietary_tags);
+  } else {
+    catalog = await getCatalogIndex();
+  }
 
   if (input.restaurantId && !catalog.restaurantById.has(input.restaurantId)) {
     return { ok: false, error: "Selected restaurant not found." };
@@ -174,12 +203,9 @@ export async function generateRecommendation(rawInput: AssistantRequest): Promis
     return { ok: false, error: "No available dishes match right now." };
   }
 
-  const userAllergens = sanitizeAllergens(profileRes.data?.allergens);
-  const userDietaryTags = sanitizeDietaryTags(profileRes.data?.dietary_tags);
-
   let pool = available;
   let excludedAllergenCount = 0;
-  if (input.applyAllergens && userAllergens.length > 0) {
+  if (user && input.applyAllergens && userAllergens.length > 0) {
     const filtered = filterSafeDishes(available, { allergens: userAllergens, dietaryTags: userDietaryTags });
     pool = filtered.safe;
     excludedAllergenCount = filtered.excludedAllergenCount;
@@ -290,6 +316,26 @@ export async function generateRecommendation(rawInput: AssistantRequest): Promis
       chosenDishes = ranked.slice(0, 6);
       reasoning = buildFallbackReasoning(input, chosenDishes, excludedAllergenCount);
     }
+  }
+
+  if (!user) {
+    await markGuestAiTrialUsed();
+    return {
+      ok: true,
+      isGuestTrial: true,
+      recommendation: {
+        id: `guest-${randomUUID()}`,
+        mode: input.mode,
+        moods: input.moods,
+        budget: input.budget,
+        partySize: input.partySize,
+        preferences: input.preferences,
+        reasoning,
+        createdAt: new Date().toISOString(),
+        restaurantName: savedRestaurantId ? (catalog.restaurantById.get(savedRestaurantId)?.name ?? null) : null,
+        dishes: chosenDishes,
+      },
+    };
   }
 
   const admin = createAdminClient();

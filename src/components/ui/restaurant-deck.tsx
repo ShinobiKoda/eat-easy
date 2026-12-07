@@ -76,9 +76,9 @@ function Card({ c, i, count, progress, still, ground }: {
       <div className="relative overflow-hidden rounded-[28px] shadow-[0_50px_90px_-35px_rgba(0,0,0,0.8)] ring-1 ring-white/10" style={{ background: ground }}>
         <div className="relative aspect-[16/9] w-full max-sm:aspect-[4/5]">
           <Image src={c.image} alt="" fill unoptimized sizes="(max-width: 1280px) 100vw, 1280px" className="object-cover" loading={i < 2 ? "eager" : "lazy"} />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink-900/85 via-ink-900/20 to-transparent" />
-          <div className="absolute bottom-0 left-0 flex max-w-xl flex-col gap-3 p-6 pr-40 sm:p-10 sm:pr-72">
-            <h3 className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">{c.name}</h3>
+          <div className="absolute inset-0 bg-gradient-to-t from-ink-900/90 via-ink-900/35 to-transparent" />
+          <div className="absolute inset-x-0 bottom-24 flex flex-col gap-2 px-6 pb-2 sm:inset-x-auto sm:bottom-0 sm:left-0 sm:max-w-[calc(100%-360px)] sm:gap-3 sm:p-10 sm:pr-6">
+            <h3 className="font-display text-3xl font-bold tracking-tight text-balance text-white sm:text-4xl lg:text-5xl">{c.name}</h3>
             <p className="line-clamp-2 text-sm text-ink-100 sm:text-base">{c.summary}</p>
           </div>
         </div>
@@ -97,21 +97,21 @@ function Visit({ c, ground }: { c: DeckCard; ground: string }) {
     </svg>
   );
   return (
-    <div className="absolute right-0 bottom-0 z-10">
+    <div className="absolute right-0 bottom-0 z-10 max-w-[calc(100%-24px)] sm:max-w-[340px]">
       <div className="absolute right-0 bottom-full">{corner}</div>
       <div className="absolute right-full bottom-0">{corner}</div>
       <Link
         href={c.href}
         aria-label={`See the ${c.name} menu`}
-        className="group flex items-center gap-4 rounded-tl-[20px] py-3 pr-1 pl-5 text-white outline-none sm:gap-5 sm:py-4 sm:pl-7"
+        className="group flex max-w-full items-center gap-4 rounded-tl-[20px] py-3 pr-1 pl-5 text-white outline-none sm:gap-5 sm:py-4 sm:pl-7"
         style={{ background: ground }}
       >
-        <span className="flex flex-col leading-tight">
+        <span className="flex min-w-0 flex-col leading-tight">
           <span className="text-base font-bold tracking-tight sm:text-lg">See the menu</span>
-          <span className="text-sm text-ink-300 underline-offset-4 group-hover:underline group-focus-visible:underline">{c.meta}</span>
+          <span className="truncate text-xs text-ink-300 underline-offset-4 group-hover:underline group-focus-visible:underline sm:text-sm">{c.meta}</span>
         </span>
         <span
-          className="grid size-11 place-items-center rounded-full text-white transition-transform duration-200 ease-out group-hover:rotate-45 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-active:scale-90 sm:size-[52px]"
+          className="grid size-11 shrink-0 place-items-center rounded-full text-white transition-transform duration-200 ease-out group-hover:rotate-45 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-active:scale-90 sm:size-[52px]"
           style={{ background: c.accent, outlineColor: c.accent }}
         >
           <svg viewBox="0 0 24 24" className="size-5 sm:size-6" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>

@@ -15,6 +15,9 @@ export const checkoutInputSchema = z.object({
   couponCode: z.string().trim().max(32).optional(),
   tipKobo: z.number().int().min(0).max(10_000_000),
   addressId: z.uuid().optional(),
+  guestEmail: z.email("Enter a valid email address").max(160).optional(),
+  guestName: z.string().trim().max(80).optional(),
+  deliveryAddress: z.string().trim().max(300).optional(),
   notes: z.string().trim().max(500).optional(),
   scheduledFor: z.iso.datetime({ offset: true }).optional(),
 });

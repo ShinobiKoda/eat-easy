@@ -682,6 +682,9 @@ export type Database = {
           currency: string
           delivery_address: string | null
           discount_kobo: number
+          guest_email: string | null
+          guest_name: string | null
+          guest_token: string | null
           id: string
           notes: string | null
           paid_at: string | null
@@ -697,7 +700,7 @@ export type Database = {
           tip_kobo: number
           total_kobo: number
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -706,6 +709,9 @@ export type Database = {
           currency: string
           delivery_address?: string | null
           discount_kobo?: number
+          guest_email?: string | null
+          guest_name?: string | null
+          guest_token?: string | null
           id?: string
           notes?: string | null
           paid_at?: string | null
@@ -721,7 +727,7 @@ export type Database = {
           tip_kobo?: number
           total_kobo: number
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           coupon_id?: string | null
@@ -729,6 +735,9 @@ export type Database = {
           currency?: string
           delivery_address?: string | null
           discount_kobo?: number
+          guest_email?: string | null
+          guest_name?: string | null
+          guest_token?: string | null
           id?: string
           notes?: string | null
           paid_at?: string | null
@@ -744,7 +753,7 @@ export type Database = {
           tip_kobo?: number
           total_kobo?: number
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -1154,6 +1163,9 @@ export type Database = {
           currency: string
           delivery_address: string | null
           discount_kobo: number
+          guest_email: string | null
+          guest_name: string | null
+          guest_token: string | null
           id: string
           notes: string | null
           paid_at: string | null
@@ -1169,7 +1181,7 @@ export type Database = {
           tip_kobo: number
           total_kobo: number
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         SetofOptions: {
           from: "*"
@@ -1179,14 +1191,17 @@ export type Database = {
         }
       }
       award_order_points: { Args: { p_order_id: string }; Returns: number }
-      cancel_my_order: {
-        Args: { p_order_id: string }
+      cancel_guest_order: {
+        Args: { p_guest_token: string; p_order_id: string }
         Returns: {
           coupon_id: string | null
           created_at: string
           currency: string
           delivery_address: string | null
           discount_kobo: number
+          guest_email: string | null
+          guest_name: string | null
+          guest_token: string | null
           id: string
           notes: string | null
           paid_at: string | null
@@ -1202,7 +1217,42 @@ export type Database = {
           tip_kobo: number
           total_kobo: number
           updated_at: string
-          user_id: string
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      cancel_my_order: {
+        Args: { p_order_id: string }
+        Returns: {
+          coupon_id: string | null
+          created_at: string
+          currency: string
+          delivery_address: string | null
+          discount_kobo: number
+          guest_email: string | null
+          guest_name: string | null
+          guest_token: string | null
+          id: string
+          notes: string | null
+          paid_at: string | null
+          payment_url: string | null
+          ready_email_sent_at: string | null
+          receipt_email_sent_at: string | null
+          reference: string
+          restaurant_id: string
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal_kobo: number
+          tax_kobo: number
+          tip_kobo: number
+          total_kobo: number
+          updated_at: string
+          user_id: string | null
         }
         SetofOptions: {
           from: "*"
@@ -1283,6 +1333,9 @@ export type Database = {
           currency: string
           delivery_address: string | null
           discount_kobo: number
+          guest_email: string | null
+          guest_name: string | null
+          guest_token: string | null
           id: string
           notes: string | null
           paid_at: string | null
@@ -1298,7 +1351,7 @@ export type Database = {
           tip_kobo: number
           total_kobo: number
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         SetofOptions: {
           from: "*"
@@ -1314,6 +1367,51 @@ export type Database = {
       my_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
+      }
+      place_guest_order: {
+        Args: {
+          p_coupon_code?: string
+          p_delivery_address?: string
+          p_guest_email: string
+          p_guest_name?: string
+          p_items: Json
+          p_notes?: string
+          p_restaurant_id: string
+          p_scheduled_for?: string
+          p_tip_kobo?: number
+        }
+        Returns: {
+          coupon_id: string | null
+          created_at: string
+          currency: string
+          delivery_address: string | null
+          discount_kobo: number
+          guest_email: string | null
+          guest_name: string | null
+          guest_token: string | null
+          id: string
+          notes: string | null
+          paid_at: string | null
+          payment_url: string | null
+          ready_email_sent_at: string | null
+          receipt_email_sent_at: string | null
+          reference: string
+          restaurant_id: string
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal_kobo: number
+          tax_kobo: number
+          tip_kobo: number
+          total_kobo: number
+          updated_at: string
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       place_order: {
         Args: {
@@ -1331,6 +1429,9 @@ export type Database = {
           currency: string
           delivery_address: string | null
           discount_kobo: number
+          guest_email: string | null
+          guest_name: string | null
+          guest_token: string | null
           id: string
           notes: string | null
           paid_at: string | null
@@ -1346,7 +1447,7 @@ export type Database = {
           tip_kobo: number
           total_kobo: number
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         SetofOptions: {
           from: "*"
@@ -1365,6 +1466,15 @@ export type Database = {
           quantity: number
           unit_price_kobo: number
         }[]
+      }
+      quote_guest_order: {
+        Args: {
+          p_coupon_code?: string
+          p_items: Json
+          p_restaurant_id: string
+          p_tip_kobo?: number
+        }
+        Returns: Json
       }
       quote_order: {
         Args: {

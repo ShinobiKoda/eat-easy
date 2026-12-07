@@ -63,8 +63,8 @@ const ARC_REST = [[50, 98], [46, 124], [60, 126], [40, 100]];
 const arcRest = (i: number) => ARC_REST[((i % ARC_REST.length) + ARC_REST.length) % ARC_REST.length];
 const ARC_SWEEP = [38, 146];
 
-const ORBIT_X = 299;
-const ORBIT_Y = -450;
+const ORBIT_X = 241;
+const ORBIT_Y = -448;
 const ORBIT_R = 650;
 const SCROLL_PER_DISH = 0.7;
 const SWING = 50;
@@ -73,37 +73,37 @@ const VISIBLE = 4;
 
 const CSS =
   ".dsh-trk{position:relative;width:100%}" +
-  ".dsh-root{--bg:transparent;--fg:#fff;--muted:#a5a5ba;--primary:#ffb01d;position:sticky;top:0;overflow:hidden;width:100%;background:var(--bg);color:var(--fg);" +
+  ".dsh-root{--bg:transparent;--fg:#fff;--muted:#a5a5ba;--primary:#ffb01d;--dsh-ts:1;position:sticky;top:0;overflow:hidden;width:100%;background:var(--bg);color:var(--fg);" +
   "font-family:var(--font-display),ui-sans-serif,system-ui,sans-serif;container-type:inline-size;-webkit-tap-highlight-color:transparent}" +
   ".dsh-root *{box-sizing:border-box}" +
   ".dsh-root:focus-visible{outline:2px solid var(--primary);outline-offset:-4px}" +
-  ".dsh-canvas{position:absolute;left:50%;top:50%;width:960px;height:520px;transform:translate(-50%,-50%) scale(var(--dsh-s,1));transform-origin:50% 50%}" +
-  ".dsh-arc{position:absolute;left:0;top:0;width:960px;height:520px;overflow:visible;pointer-events:none}" +
+  ".dsh-canvas{position:absolute;left:50%;top:calc(50% + 32px);width:960px;height:540px;transform:translate(-50%,-50%) scale(var(--dsh-s,1));transform-origin:50% 50%}" +
+  ".dsh-arc{position:absolute;left:0;top:0;width:960px;height:540px;overflow:visible;pointer-events:none}" +
   ".dsh-btn{appearance:none;border:0;background:none;color:inherit;font:inherit;padding:0;margin:0;cursor:pointer}" +
   ".dsh-btn:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:10px}" +
-  ".dsh-kicker{position:absolute;left:130px;top:40px;font-size:12px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:#f0661a}" +
-  ".dsh-pager{position:absolute;left:76px;top:172px;display:flex;flex-direction:column;align-items:center;gap:7px}" +
+  ".dsh-kicker{position:absolute;left:72px;top:32px;font-size:12px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:#f0661a}" +
+  ".dsh-pager{position:absolute;left:32px;top:184px;display:flex;flex-direction:column;align-items:center;gap:7px}" +
   ".dsh-dot{width:14px;height:10px;display:grid;place-items:center;transition:height .45s cubic-bezier(.3,.7,.2,1)}" +
   ".dsh-dot i{display:block;width:3px;height:3px;border-radius:3px;background:#ffb01d;opacity:.45;transition:height .45s cubic-bezier(.3,.7,.2,1),opacity .3s}" +
   ".dsh-dot[aria-current] i{height:22px;opacity:.9}" +
   ".dsh-dot[aria-current]{height:26px}" +
-  ".dsh-plates{position:absolute;left:130px;top:82px;width:245px;height:245px;touch-action:pan-y}" +
+  ".dsh-plates{position:absolute;left:72px;top:84px;width:245px;height:245px;touch-action:pan-y}" +
   ".dsh-orbit{position:absolute;inset:0;transform-origin:69% -217%;visibility:hidden;will-change:transform}" +
   ".dsh-plate{width:100%;height:100%;border-radius:50%;padding:11px;background:radial-gradient(circle at 35% 30%,#4a4a6a,#32324d 70%,#2c2c45);" +
   "box-shadow:0 30px 60px -12px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08),0 0 80px -10px rgba(255,123,44,.25)}" +
   ".dsh-plate img{display:block;width:100%;height:100%;max-width:none;border-radius:50%;object-fit:cover;user-select:none;-webkit-user-drag:none}" +
-  ".dsh-head{position:absolute;left:400px;top:96px;width:320px;height:150px}" +
+  ".dsh-head{position:absolute;left:350px;top:68px;width:324px;height:186px}" +
   ".dsh-hd{position:absolute;inset:0;visibility:hidden}" +
-  ".dsh-eye{font-size:12.5px;font-weight:600;letter-spacing:.01em;margin:0 0 4px 2px;color:#c4c0d7}" +
-  ".dsh-t1,.dsh-t2{display:block;white-space:nowrap;line-height:1;text-transform:uppercase;margin:0}" +
-  ".dsh-t1{font-weight:300;letter-spacing:-.015em;margin-top:6px}" +
+  ".dsh-eye{font-size:12.5px;font-weight:600;letter-spacing:.01em;margin:0 0 8px 2px;color:#c4c0d7}" +
+  ".dsh-t1,.dsh-t2{display:block;white-space:nowrap;line-height:1.04;text-transform:uppercase;margin:0}" +
+  ".dsh-t1{font-weight:300;letter-spacing:-.015em;margin-top:2px}" +
   ".dsh-t2{font-weight:800;letter-spacing:-.025em;margin-top:6px;background:linear-gradient(90deg,#ffb01d,#ff7b2c);-webkit-background-clip:text;background-clip:text;color:transparent}" +
-  ".dsh-acts{position:absolute;left:404px;top:280px;display:flex;gap:14px;font-size:13px;font-weight:700}" +
-  ".dsh-acts a{display:flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:12px;text-decoration:none;color:inherit}" +
+  ".dsh-acts{position:absolute;left:350px;top:278px;max-width:334px;display:flex;flex-wrap:nowrap;gap:12px;font-size:13px;font-weight:700}" +
+  ".dsh-acts a{display:flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:12px;text-decoration:none;color:inherit;white-space:nowrap;flex-shrink:0}" +
   ".dsh-acts a:focus-visible{outline:2px solid var(--primary);outline-offset:3px}" +
   ".dsh-order{background:linear-gradient(90deg,#ffb01d,#ff7b2c);color:#fff!important;box-shadow:0 10px 24px -12px rgba(255,123,44,.8)}" +
-  ".dsh-menu{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}" +
-  ".dsh-card{position:absolute;left:722px;top:117px;width:223px;padding:18px 20px 20px;border-radius:20px;" +
+  ".dsh-menu{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);max-width:210px;overflow:hidden}" +
+  ".dsh-card{position:absolute;left:700px;top:108px;width:228px;padding:18px 20px 20px;border-radius:20px;" +
   "background:rgba(50,50,77,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);" +
   "box-shadow:0 0 0 1px rgba(255,255,255,.1) inset,0 30px 60px -24px rgba(0,0,0,.6)}" +
   ".dsh-tabs{display:flex;justify-content:space-between;padding:0 6px 0 20px;font-size:12px;margin-bottom:18px}" +
@@ -122,7 +122,7 @@ const CSS =
   ".dsh-ing li{font-size:11px;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.08);color:#dcdce4}" +
   ".dsh-foot{display:flex;align-items:center;justify-content:space-between;margin-top:18px;font-size:11px;color:var(--muted)}" +
   ".dsh-price{font-size:15px;font-weight:800;color:var(--fg)}" +
-  ".dsh-strip{position:absolute;left:130px;top:362px;width:550px;height:122px;display:flex;align-items:center}" +
+  ".dsh-strip{position:absolute;left:72px;top:388px;width:550px;height:122px;display:flex;align-items:center}" +
   ".dsh-arrow{width:36px;height:36px;display:grid;place-items:center;flex:none}" +
   ".dsh-arrow svg{width:12px;height:16px;fill:currentColor}" +
   ".dsh-win{position:relative;width:" + ITEM * VISIBLE + "px;height:122px;overflow:hidden;flex:none;margin:0 2px;" +
@@ -136,15 +136,23 @@ const CSS =
   ".dsh-th span{font-size:10px;line-height:1.25;text-align:center;font-weight:600;color:#c0c0cf;max-width:80px}" +
   ".dsh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}" +
   "@container (max-width:639px){" +
-  ".dsh-canvas{position:relative;left:auto;top:auto;width:100%;height:auto;transform:none;display:flex;flex-direction:column;align-items:center;padding:28px 16px 18px}" +
-  ".dsh-kicker{position:relative;left:auto;top:auto;margin-bottom:14px}" +
-  ".dsh-arc{width:200%;height:auto;left:-60%;top:-30px}" +
-  ".dsh-pager{left:14px;top:150px}" +
-  ".dsh-plates{position:relative;left:auto;top:auto;width:min(52vw,30svh);height:min(52vw,30svh)}" +
-  ".dsh-head{position:relative;left:auto;top:auto;width:100%;height:128px;margin-top:10px}" +
-  ".dsh-hd{text-align:center;transform:scale(.78);transform-origin:50% 0}" +
-  ".dsh-acts{position:relative;left:auto;top:auto;margin-top:4px}" +
-  ".dsh-card{position:relative;left:auto;top:auto;width:100%;max-width:420px;margin-top:12px}" +
+  ".dsh-canvas{--dsh-ts:.7;position:relative;left:auto;top:auto;width:100%;height:100%;transform:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:98px 16px 14px}" +
+  ".dsh-kicker{position:relative;left:auto;top:auto;margin-bottom:10px}" +
+  ".dsh-arc{width:200%;height:auto;left:-5%;top:14px}" +
+  ".dsh-pager{left:12px;top:146px}" +
+  ".dsh-plates{position:relative;left:auto;top:auto;width:min(40vw,19.5svh);height:min(40vw,19.5svh);flex:none}" +
+  ".dsh-head{position:relative;left:auto;top:auto;width:100%;height:90px;margin-top:10px;flex:none}" +
+  ".dsh-hd{text-align:center}" +
+  ".dsh-acts{position:relative;left:auto;top:auto;margin-top:18px;max-width:100%;flex-wrap:wrap;justify-content:center;gap:10px}" +
+  ".dsh-menu{max-width:220px}" +
+  ".dsh-card{position:relative;left:auto;top:auto;width:100%;max-width:420px;margin-top:12px;padding:12px 16px 14px}" +
+  ".dsh-tabs{margin-bottom:10px}" +
+  ".dsh-rate{height:50px;margin-bottom:10px}" +
+  ".dsh-num{font-size:30px}" +
+  ".dsh-badge{width:40px;height:50px}" +
+  ".dsh-badge svg{left:14px;bottom:7px}" +
+  ".dsh-desc,.dsh-ing{min-height:40px}" +
+  ".dsh-foot{margin-top:12px}" +
   ".dsh-strip{display:none}" +
   "}" +
   "@media (prefers-reduced-motion:reduce){.dsh-track,.dsh-dot,.dsh-dot i,.dsh-th .dsh-btn,.dsh-th img{transition:none}}";
@@ -174,11 +182,11 @@ export function DishOrbitCarousel({ dishes, height = "100svh", kicker }: { dishe
   const reducedRef = useRef(false);
   const swipe = useRef<{ x: number; y: number } | null>(null);
 
-  // Fit the 960 x 520 design canvas to the root.
+  // Fit the 960 x 540 design canvas to the root with clearance for navbar and edges.
   useLayoutEffect(() => {
     const el = rootRef.current;
     if (!el) return;
-    const fit = () => el.style.setProperty("--dsh-s", String(Math.min(el.clientWidth / 960, el.clientHeight / 520, 1.6)));
+    const fit = () => el.style.setProperty("--dsh-s", String(Math.min((el.clientWidth - 48) / 960, (el.clientHeight - 112) / 540, 1.28)));
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -216,7 +224,8 @@ export function DishOrbitCarousel({ dishes, height = "100svh", kicker }: { dishe
     clearTimeout(settle.current);
     const shownState = (i: number, on: boolean) => {
       const p = parts(i);
-      for (const el of [p.orbit, p.head, p.body]) if (el) Object.assign(el.style, { opacity: on ? "1" : "0", visibility: on ? "visible" : "hidden", transform: "none" });
+      for (const el of [p.orbit, p.body]) if (el) el.style.transform = "none";
+      for (const el of [p.orbit, p.head, p.body]) if (el) Object.assign(el.style, { opacity: on ? "1" : "0", visibility: on ? "visible" : "hidden" });
       if (on) {
         for (const el of [p.t1, p.t2] as (HTMLElement | null)[]) if (el) el.style.clipPath = SHOW;
         if (p.eye) Object.assign((p.eye as HTMLElement).style, { opacity: "1", transform: "none" });
@@ -362,7 +371,7 @@ export function DishOrbitCarousel({ dishes, height = "100svh", kicker }: { dishe
       >
         <style>{CSS}</style>
         <div className="dsh-canvas">
-          <svg className="dsh-arc" viewBox="0 0 960 520" aria-hidden="true">
+          <svg className="dsh-arc" viewBox="0 0 960 540" aria-hidden="true">
             <path ref={arcRef} style={{ opacity: 0.22 }} />
           </svg>
 
@@ -393,8 +402,8 @@ export function DishOrbitCarousel({ dishes, height = "100svh", kicker }: { dishe
               <div key={i} ref={(el) => { heads.current[i] = el; }} className="dsh-hd" aria-hidden={i !== index}>
                 <p className="dsh-eye">{d.eyebrow ?? `#${i + 1} most loved dish`}</p>
                 <h3 style={{ margin: 0, font: "inherit" }}>
-                  <span className="dsh-t1" style={{ fontSize: fitSize(d.title.length, 52, 320, 0.56) + "px" }}>{d.title}</span>
-                  <span className="dsh-t2" style={{ fontSize: fitSize(d.subtitle.length, 58, 310, 0.64) + "px" }}>{d.subtitle}</span>
+                  <span className="dsh-t1" style={{ fontSize: `calc(${fitSize(d.title.length, 46, 324, 0.56)}px * var(--dsh-ts, 1))` }}>{d.title}</span>
+                  <span className="dsh-t2" style={{ fontSize: `calc(${fitSize(d.subtitle.length, 52, 320, 0.64)}px * var(--dsh-ts, 1))` }}>{d.subtitle}</span>
                 </h3>
               </div>
             ))}
@@ -403,7 +412,7 @@ export function DishOrbitCarousel({ dishes, height = "100svh", kicker }: { dishe
           {dish && (
             <div className="dsh-acts">
               <Link href={dish.href} className="dsh-order">Order now</Link>
-              <Link href={dish.href} className="dsh-menu">{dish.restaurant} menu</Link>
+              <Link href={dish.href} className="dsh-menu"><span className="min-w-0 truncate">{dish.restaurant} menu</span></Link>
             </div>
           )}
 

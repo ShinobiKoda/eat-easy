@@ -19,12 +19,12 @@ export const metadata: Metadata = {
   title: { absolute: DEFAULT_TITLE },
   description: DEFAULT_DESCRIPTION,
   alternates: { canonical: "/" },
-  openGraph: {
+      openGraph: {
     type: "website",
     url: "/",
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
-    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: DEFAULT_TITLE }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, type: "image/jpeg", alt: DEFAULT_TITLE }],
   },
   twitter: {
     card: "summary_large_image",
@@ -52,6 +52,16 @@ export default async function LandingPage() {
         mediaAlt="Skewers sizzling over an open grill"
         title="Eat Easy"
         hint="Scroll to dig in"
+        cta={
+          <Link
+            href="/home"
+            className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-ink-900/65 px-5 py-2.5 text-sm font-semibold text-white shadow-lg backdrop-blur-md transition hover:border-brand-400/60 hover:bg-ink-900/85"
+          >
+            <span className="size-2 rounded-full bg-brand-400" aria-hidden />
+            <span>Explore menus &amp; order now</span>
+            <span className="text-brand-400" aria-hidden>→</span>
+          </Link>
+        }
         overlay={
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 text-white md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
@@ -61,9 +71,12 @@ export default async function LandingPage() {
               <p className="mt-4 max-w-lg text-lg text-ink-100">
                 Local kitchens, a menu assistant that reads your mood and budget, and rewards every week.
               </p>
+              <p className="mt-2 text-sm text-ink-300">
+                No account needed to browse kitchens, place an order, or try the AI assistant.
+              </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/signup" className="inline-flex h-13 items-center rounded-2xl bg-gradient-to-r from-brand-400 to-brand-500 px-7 font-semibold text-white shadow-[0_18px_40px_-12px_rgba(255,123,44,0.8)] transition hover:brightness-105">
+              <Link href="/home" className="inline-flex h-13 items-center rounded-2xl bg-gradient-to-r from-brand-400 to-brand-500 px-7 font-semibold text-white shadow-[0_18px_40px_-12px_rgba(255,123,44,0.8)] transition hover:brightness-105">
                 Start ordering
               </Link>
               <Link href="/restaurants" className="inline-flex h-13 items-center rounded-2xl border border-white/30 bg-white/10 px-7 font-semibold text-white backdrop-blur transition hover:bg-white/20">
@@ -139,7 +152,7 @@ export default async function LandingPage() {
 
       {/* Dishes */}
       {dishes.length > 1 && (
-        <section id="menu" className="relative scroll-mt-24 bg-gradient-to-b from-[#212134] via-[#2c2c45] to-[#212134]">
+        <section id="menu" className="relative bg-gradient-to-b from-[#212134] via-[#2c2c45] to-[#212134]">
           <DishOrbitCarousel dishes={dishes} />
         </section>
       )}
@@ -215,16 +228,18 @@ export default async function LandingPage() {
 function LandingNav() {
   return (
     <header className="fixed inset-x-0 top-4 z-40 px-4">
-      <nav className="mx-auto flex h-14 max-w-5xl items-center gap-2 rounded-2xl bg-ink-900/70 pr-2 pl-3 text-sm font-semibold text-white shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/10 backdrop-blur-xl">
-        <Link href="/" className="mr-auto">
+      <nav className="mx-auto flex h-14 max-w-5xl items-center gap-1 rounded-2xl bg-ink-900/70 pr-2 pl-2.5 text-xs font-semibold text-white shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/10 backdrop-blur-xl sm:gap-2 sm:pl-3 sm:text-sm">
+        <Link href="/" className="mr-auto [&_svg]:size-8 sm:[&_svg]:size-9">
           <Logo tone="light" />
         </Link>
         <a href="#how" className="hidden rounded-lg px-3 py-2 text-ink-200 hover:text-white md:block">How it works</a>
         <a href="#restaurants" className="hidden rounded-lg px-3 py-2 text-ink-200 hover:text-white md:block">Restaurants</a>
         <a href="#menu" className="hidden rounded-lg px-3 py-2 text-ink-200 hover:text-white md:block">Menu</a>
-        <Link href="/login" className="rounded-lg px-3 py-2 text-ink-200 hover:text-white">Log in</Link>
-        <Link href="/signup" className="rounded-xl bg-gradient-to-r from-brand-400 to-brand-500 px-4 py-2 text-white hover:brightness-105">
-          Get started
+        <Link href="/home" className="whitespace-nowrap rounded-lg px-2 py-2 text-brand-400 transition hover:text-brand-50 sm:px-3">Explore</Link>
+        <Link href="/login" className="whitespace-nowrap rounded-lg px-2 py-2 text-ink-200 hover:text-white sm:px-3">Log in</Link>
+        <Link href="/signup" className="whitespace-nowrap rounded-xl bg-gradient-to-r from-brand-400 to-brand-500 px-3 py-2 text-white hover:brightness-105 sm:px-4">
+          <span className="sm:hidden">Sign up</span>
+          <span className="hidden sm:inline">Get started</span>
         </Link>
       </nav>
     </header>

@@ -27,6 +27,8 @@ async function Checkout({ searchParams }: Pick<PageProps<"/checkout">, "searchPa
 
   return (
     <CheckoutView
+      isGuest={data.isGuest}
+      isPaystackTestMode={data.isPaystackTestMode}
       coupons={data.coupons}
       addresses={data.addresses}
       restaurantAddresses={data.restaurantAddresses}

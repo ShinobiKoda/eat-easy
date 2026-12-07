@@ -57,6 +57,8 @@ const DIETARY_LABEL = new Map(DIETARY_OPTIONS.map((d) => [d.id, `${d.emoji} ${d.
 
 type Props = {
   restaurants: AssistantRestaurantOption[];
+  isGuest: boolean;
+  guestTrialUsed: boolean;
   history: SavedRecommendation[];
   historyTotal: number;
   historyPage: number;
@@ -69,6 +71,8 @@ type Props = {
 
 export function AssistantWorkspace({
   restaurants,
+  isGuest,
+  guestTrialUsed,
   history,
   historyTotal,
   historyPage,
@@ -78,7 +82,8 @@ export function AssistantWorkspace({
   dietaryTags,
   initialTab = "wizard",
 }: Props) {
-  const [tab, setTab] = useState<"wizard" | "history">(initialTab);
+  const [tab, setTab] = useState<"wizard" | "history">(isGuest ? "wizard" : initialTab);
+  const [trialUsed, setTrialUsed] = useState(guestTrialUsed);
   const [mode, setMode] = useState<AssistantMode>("picks");
   const [applyAllergens, setApplyAllergens] = useState(true);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -141,9 +146,11 @@ export function AssistantWorkspace({
           GENERATE_TIMEOUT_MS,
         );
         if (!res.ok) {
+          if (res.code === "guest_limit_reached") setTrialUsed(true);
           setError(res.error);
           return;
         }
+        if (res.isGuestTrial) setTrialUsed(true);
         setResult(res.recommendation);
         setExpandedId(res.recommendation.id);
       } catch (err) {
@@ -205,35 +212,58 @@ export function AssistantWorkspace({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Smart Assistant views">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "wizard"}
-          onClick={() => setTab("wizard")}
-          className={clsx(
-            "rounded-full px-5 py-2.5 text-sm font-semibold transition",
-            tab === "wizard"
-              ? "bg-plum-500 text-white shadow-sm"
-              : "bg-surface text-fg-muted ring-1 ring-line hover:text-fg",
-          )}
-        >
-          New picks
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "history"}
-          onClick={() => setTab("history")}
-          className={clsx(
-            "rounded-full px-5 py-2.5 text-sm font-semibold transition",
-            tab === "history"
-              ? "bg-plum-500 text-white shadow-sm"
-              : "bg-surface text-fg-muted ring-1 ring-line hover:text-fg",
-          )}
-        >
-          Saved history ({historyTotal})
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {!isGuest ? (
+          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Smart Assistant views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "wizard"}
+              onClick={() => setTab("wizard")}
+              className={clsx(
+                "rounded-full px-5 py-2.5 text-sm font-semibold transition",
+                tab === "wizard"
+                  ? "bg-plum-500 text-white shadow-sm"
+                  : "bg-surface text-fg-muted ring-1 ring-line hover:text-fg",
+              )}
+            >
+              New picks
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "history"}
+              onClick={() => setTab("history")}
+              className={clsx(
+                "rounded-full px-5 py-2.5 text-sm font-semibold transition",
+                tab === "history"
+                  ? "bg-plum-500 text-white shadow-sm"
+                  : "bg-surface text-fg-muted ring-1 ring-line hover:text-fg",
+              )}
+            >
+              Saved history ({historyTotal})
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span
+              className={clsx(
+                "rounded-full px-3.5 py-1.5 text-xs font-bold",
+                trialUsed
+                  ? "bg-amber-500/10 text-amber-700 ring-1 ring-amber-500/20 dark:text-amber-300"
+                  : "bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300",
+              )}
+            >
+              {trialUsed ? "Free AI trial used" : "1 free AI try remaining"}
+            </span>
+            <span className="text-xs text-fg-muted">
+              <Link href="/signup?next=/assistant" className="font-semibold text-accent hover:underline">
+                Create a free account
+              </Link>{" "}
+              for unlimited picks, allergy screening &amp; saved history.
+            </span>
+          </div>
+        )}
       </div>
 
       {tab === "wizard" ? (
@@ -273,19 +303,78 @@ export function AssistantWorkspace({
                     </span>
                   </div>
                 </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={resetWizard}
-                  className="h-10 border-white/25 bg-white text-sm text-plum-700 hover:bg-brand-50"
-                >
-                  Start over
-                </Button>
+                {!isGuest && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={resetWizard}
+                    className="h-10 border-white/25 bg-white text-sm text-plum-700 hover:bg-brand-50"
+                  >
+                    Start over
+                  </Button>
+                )}
               </div>
             </section>
 
+            {isGuest && (
+              <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-dashed border-plum-300 bg-accent-soft/50 p-5">
+                <div>
+                  <p className="font-display text-base font-bold text-fg">
+                    Want another AI round tailored to your allergies &amp; saved favorites?
+                  </p>
+                  <p className="mt-0.5 text-sm text-fg-muted">
+                    You just used your 1 free guest trial. Add these dishes to your cart or create a free account to keep exploring.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href="/signup?next=/assistant"
+                    className="inline-flex h-10 items-center rounded-xl bg-gradient-to-r from-brand-400 to-brand-500 px-4 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
+                  >
+                    Create free account
+                  </Link>
+                  <Link
+                    href="/login?next=/assistant"
+                    className="inline-flex h-10 items-center rounded-xl bg-surface px-4 text-xs font-semibold text-fg ring-1 ring-line transition hover:bg-hover"
+                  >
+                    Log in
+                  </Link>
+                </div>
+              </section>
+            )}
+
             <RecommendationDishes dishes={result.dishes} mode={result.mode} />
           </div>
+        ) : isGuest && trialUsed ? (
+          <section className="rounded-3xl bg-surface p-8 text-center shadow-sm ring-1 ring-line sm:p-10">
+            <p className="text-xs font-bold tracking-[0.14em] text-accent uppercase">Free AI trial used</p>
+            <h2 className="mt-2 font-display text-2xl font-bold text-fg">
+              Sign up to unlock unlimited AI picks &amp; combos
+            </h2>
+            <p className="mx-auto mt-2 max-w-lg text-sm text-fg-muted">
+              Guest visitors get 1 free Smart Assistant session. Create a free account for unlimited recommendations, automatic allergy filtering, and saved recommendation history.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/signup?next=/assistant"
+                className="inline-flex h-11 items-center rounded-2xl bg-gradient-to-r from-brand-400 to-brand-500 px-6 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
+              >
+                Create free account
+              </Link>
+              <Link
+                href="/login?next=/assistant"
+                className="inline-flex h-11 items-center rounded-2xl bg-fill px-5 text-sm font-semibold text-fg transition hover:bg-hover"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/restaurants"
+                className="inline-flex h-11 items-center rounded-2xl px-4 text-sm font-semibold text-accent hover:underline"
+              >
+                Browse restaurants →
+              </Link>
+            </div>
+          </section>
         ) : (
           <section className="rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line sm:p-8">
             <div className="mb-6 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Assistant mode">

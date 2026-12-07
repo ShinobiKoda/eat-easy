@@ -24,7 +24,7 @@ async function HomeContent() {
   const data = await getHomeDashboardData();
   return (
     <>
-      <WelcomeDiscountModal offer={data.welcomeOffer} />
+      {!data.isGuest && <WelcomeDiscountModal offer={data.welcomeOffer} />}
       <HomeExperience data={data} />
     </>
   );
