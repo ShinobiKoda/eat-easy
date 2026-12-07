@@ -56,6 +56,7 @@ select * from public.place_guest_order(
   '12 Admiralty Way, Lekki',
   'GUESTPROMO'
 );
+grant select on gst_order to anon;
 
 select is(
   (select user_id is null and guest_email = 'visitor@example.com' and length(guest_token) >= 24 from gst_order),
