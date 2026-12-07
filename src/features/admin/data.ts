@@ -108,7 +108,10 @@ export async function getAdminOrders({ status, q, page }: { status?: OrderStatus
   const supabase = await createClient();
   let query = supabase
     .from("orders")
-    .select("id, reference, status, total_kobo, currency, created_at, restaurants (name), profiles (full_name, email)", { count: "exact" })
+    .select(
+      "id, reference, status, total_kobo, currency, created_at, guest_name, guest_email, restaurants (name), profiles (full_name, email)",
+      { count: "exact" },
+    )
     .order("created_at", { ascending: false })
     .range((page - 1) * ORDERS_PAGE_SIZE, page * ORDERS_PAGE_SIZE - 1);
   if (status) query = query.eq("status", status);

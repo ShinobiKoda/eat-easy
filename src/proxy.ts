@@ -3,7 +3,18 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Routes anyone can open. Everything else requires a session.
 const PUBLIC_PREFIXES = [
-  "/login", "/signup", "/verify", "/forgot-password", "/auth", "/restaurants", "/help", "/api/search",
+  "/home",
+  "/restaurants",
+  "/assistant",
+  "/checkout",
+  "/orders",
+  "/help",
+  "/api/search",
+  "/login",
+  "/signup",
+  "/verify",
+  "/forgot-password",
+  "/auth",
   // Email previews; the route itself 404s in production.
   ...(process.env.NODE_ENV === "production" ? [] : ["/dev"]),
 ];

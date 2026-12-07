@@ -33,6 +33,8 @@ async function AssistantContent({ searchParams }: { searchParams: PageProps<"/as
   return (
     <AssistantWorkspace
       restaurants={data.restaurants}
+      isGuest={data.isGuest}
+      guestTrialUsed={data.guestTrialUsed}
       history={data.history}
       historyTotal={data.historyTotal}
       historyPage={data.historyPage}
@@ -40,7 +42,7 @@ async function AssistantContent({ searchParams }: { searchParams: PageProps<"/as
       historyPageSize={data.historyPageSize}
       allergens={data.allergens}
       dietaryTags={data.dietaryTags}
-      initialTab={initialTab}
+      initialTab={data.isGuest ? "wizard" : initialTab}
     />
   );
 }

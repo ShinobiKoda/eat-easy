@@ -23,6 +23,8 @@ export type AvailableCoupon = { code: string; description: string; expiresAt: st
 const TIPS = [0, 5, 10, 15] as const;
 
 type Props = {
+  isGuest: boolean;
+  isPaystackTestMode: boolean;
   coupons: AvailableCoupon[];
   addresses: SavedAddress[];
   restaurantAddresses: Record<string, string>;
@@ -32,6 +34,8 @@ type Props = {
 };
 
 export function CheckoutView({
+  isGuest,
+  isPaystackTestMode,
   coupons,
   addresses,
   restaurantAddresses,
@@ -43,6 +47,12 @@ export function CheckoutView({
   const c = useCart();
   const { subtotalKobo: displaySubtotal } = cartTotals(c);
   const currency = c.restaurant?.currency ?? "NGN";
+
+  const [guestEmail, setGuestEmail] = useState("");
+  const [guestName, setGuestName] = useState("");
+  const [guestDeliveryAddress, setGuestDeliveryAddress] = useState("");
+  const [guestEmailError, setGuestEmailError] = useState<string>();
+  const [copiedCard, setCopiedCard] = useState(false);
 
   const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
   const [selectedAddressId, setSelectedAddressId] = useState<string | undefined>(
@@ -89,15 +99,39 @@ export function CheckoutView({
       items: c.lines.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity, optionIds: l.options.map((o) => o.id) })),
       couponCode: appliedCoupon,
       tipKobo,
-      addressId: fulfillment === "delivery" ? activeAddressId : undefined,
+      addressId: !isGuest && fulfillment === "delivery" ? activeAddressId : undefined,
+      guestEmail: isGuest && guestEmail.trim() ? guestEmail.trim() : undefined,
+      guestName: isGuest && guestName.trim() ? guestName.trim() : undefined,
+      deliveryAddress:
+        isGuest && fulfillment === "delivery" && guestDeliveryAddress.trim()
+          ? guestDeliveryAddress.trim()
+          : undefined,
       notes: notes || undefined,
       scheduledFor: scheduleMode === "scheduled" && scheduledSlotIso ? scheduledSlotIso : undefined,
     };
-  }, [c, appliedCoupon, tipKobo, fulfillment, activeAddressId, notes, scheduleMode, scheduledSlotIso]);
+  }, [
+    c,
+    appliedCoupon,
+    tipKobo,
+    isGuest,
+    fulfillment,
+    activeAddressId,
+    guestEmail,
+    guestName,
+    guestDeliveryAddress,
+    notes,
+    scheduleMode,
+    scheduledSlotIso,
+  ]);
 
-  // Re-quote from the server whenever the cart, coupon or tip changes (notes/address/schedule don't affect price).
+  // Re-quote from the server whenever the cart, coupon or tip changes (notes/address/guest info/schedule don't affect price).
   const quoteKey = input
-    ? JSON.stringify({ ...input, notes: undefined, addressId: undefined, scheduledFor: undefined })
+    ? JSON.stringify({
+        restaurantId: input.restaurantId,
+        items: input.items,
+        couponCode: input.couponCode,
+        tipKobo: input.tipKobo,
+      })
     : null;
   useEffect(() => {
     if (!quoteKey) return;
@@ -146,22 +180,35 @@ export function CheckoutView({
       setPayError("You're offline. Reconnect before starting payment.");
       return;
     }
-    if (fulfillment === "delivery" && !activeAddressId) {
-      setAddressError("Select or add a delivery address to continue.");
+    if (isGuest && (!guestEmail.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail.trim()))) {
+      setGuestEmailError("Enter a valid email address for your receipt and order tracking link.");
       return;
+    }
+    if (fulfillment === "delivery") {
+      if (isGuest && guestDeliveryAddress.trim().length < 5) {
+        setAddressError("Enter a street address for delivery (at least 5 characters).");
+        return;
+      }
+      if (!isGuest && !activeAddressId) {
+        setAddressError("Select or add a delivery address to continue.");
+        return;
+      }
     }
     if (scheduleMode === "scheduled" && !scheduledSlotIso) {
       setScheduleError("Choose a scheduled time slot or switch to ASAP.");
       return;
     }
     setPayError(undefined);
+    setGuestEmailError(undefined);
     setAddressError(undefined);
     setScheduleError(undefined);
     startPay(async () => {
       try {
         const res = await placeOrder(input);
         if (!res.ok) {
-          if (res.field === "coupon") {
+          if (res.field === "guestEmail") {
+            setGuestEmailError(res.error);
+          } else if (res.field === "coupon") {
             setCouponError(res.error);
             setAppliedCoupon(undefined);
           } else if (res.field === "address") {
@@ -184,6 +231,16 @@ export function CheckoutView({
     });
   }
 
+  async function copyTestCard() {
+    try {
+      await navigator.clipboard.writeText("4084084084084081");
+      setCopiedCard(true);
+      setTimeout(() => setCopiedCard(false), 2000);
+    } catch {
+      // Clipboard may be blocked; card number remains visible.
+    }
+  }
+
   if (!c.restaurant || c.lines.length === 0) {
     return (
       <div className="flex flex-col items-center gap-4 rounded-3xl bg-surface p-12 text-center shadow-sm ring-1 ring-line">
@@ -196,12 +253,64 @@ export function CheckoutView({
 
   const card = "rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line";
   const restaurantAddress = restaurantAddresses[c.restaurant.id] ?? c.restaurant.name;
-  const liveEta = estimateEta(activeAddress, restaurantCoords[c.restaurant.id], fulfillment);
-  const needsAddress = fulfillment === "delivery" && !activeAddressId;
+  const liveEta = estimateEta(isGuest ? null : activeAddress, restaurantCoords[c.restaurant.id], fulfillment);
+  const needsAddress =
+    fulfillment === "delivery" && (isGuest ? guestDeliveryAddress.trim().length < 5 : !activeAddressId);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <div className="flex flex-col gap-6">
+        {isGuest && (
+          <section className={card}>
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold tracking-[0.14em] text-accent uppercase">Guest checkout</p>
+                <h2 className="font-display text-xl font-bold">Where should we send your receipt?</h2>
+              </div>
+              <Link href="/login?next=/checkout" className="text-xs font-semibold text-accent hover:underline">
+                Already have an account? Log in →
+              </Link>
+            </div>
+            <p className="mb-4 text-sm text-fg-muted">
+              No sign-up needed. We email your confirmation and private tracking link right to your inbox.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-fg">
+                  Email address <span className="text-red-500">*</span>
+                </span>
+                <input
+                  type="email"
+                  required
+                  value={guestEmail}
+                  onChange={(e) => {
+                    setGuestEmail(e.target.value);
+                    if (guestEmailError) setGuestEmailError(undefined);
+                  }}
+                  placeholder="you@example.com"
+                  aria-invalid={guestEmailError ? true : undefined}
+                  className="h-12 rounded-xl border border-line-strong bg-surface px-4 text-sm outline-none focus:border-plum-500 focus:ring-2 focus:ring-plum-100 dark:focus:ring-plum-700"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-fg">Your name (optional)</span>
+                <input
+                  type="text"
+                  value={guestName}
+                  onChange={(e) => setGuestName(e.target.value.slice(0, 80))}
+                  placeholder="Ada Lovelace"
+                  className="h-12 rounded-xl border border-line-strong bg-surface px-4 text-sm outline-none focus:border-plum-500 focus:ring-2 focus:ring-plum-100 dark:focus:ring-plum-700"
+                />
+              </label>
+            </div>
+            {guestEmailError && (
+              <div className="mt-3">
+                <FormMessage>{guestEmailError}</FormMessage>
+              </div>
+            )}
+          </section>
+        )}
+
         <section className={card}>
           <div className="mb-4 flex items-baseline justify-between">
             <h2 className="font-display text-xl font-bold">Your order</h2>
@@ -229,9 +338,11 @@ export function CheckoutView({
         <section className={card}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-xl font-bold">Delivery or pickup</h2>
-            <Link href="/profile" className="text-sm font-semibold text-accent hover:underline">
-              Manage addresses
-            </Link>
+            {!isGuest && (
+              <Link href="/profile" className="text-sm font-semibold text-accent hover:underline">
+                Manage addresses
+              </Link>
+            )}
           </div>
 
           <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl bg-fill p-1" role="radiogroup" aria-label="Order fulfilment">
@@ -275,6 +386,29 @@ export function CheckoutView({
               <p className="mt-1 text-sm text-fg-muted">{restaurantAddress}</p>
               <p className="mt-2 text-xs text-fg-subtle">You&apos;ll pick this order up directly from the kitchen.</p>
             </div>
+          ) : isGuest ? (
+            <label className="flex flex-col gap-2">
+              <span className="text-sm font-semibold text-fg">
+                Delivery street address <span className="text-red-500">*</span>
+              </span>
+              <input
+                type="text"
+                value={guestDeliveryAddress}
+                onChange={(e) => {
+                  setGuestDeliveryAddress(e.target.value.slice(0, 300));
+                  if (addressError) setAddressError(undefined);
+                }}
+                placeholder="e.g. 14 Admiralty Way, Lekki Phase 1, Lagos"
+                className="h-12 rounded-xl border border-line-strong bg-surface px-4 text-sm outline-none focus:border-plum-500 focus:ring-2 focus:ring-plum-100 dark:focus:ring-plum-700"
+              />
+              <span className="text-xs text-fg-subtle">
+                Want saved addresses &amp; automatic delivery ETAs?{" "}
+                <Link href="/signup?next=/checkout" className="font-semibold text-accent hover:underline">
+                  Create a free account
+                </Link>
+                .
+              </span>
+            </label>
           ) : allAddresses.length === 0 || addingAddress ? (
             <AddressForm
               isFirstAddress={allAddresses.length === 0}
@@ -544,8 +678,26 @@ export function CheckoutView({
           </Button>
           {needsAddress && (
             <p className="text-center text-xs font-medium text-fg-muted">
-              Select or add a delivery address to continue.
+              {isGuest ? "Enter your delivery street address to continue." : "Select or add a delivery address to continue."}
             </p>
+          )}
+          {isPaystackTestMode && quote?.totalKobo !== 0 && (
+            <div className="rounded-2xl border border-dashed border-plum-300 bg-accent-soft/50 p-3.5 text-xs text-fg">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-bold text-accent">Portfolio demo · Paystack test card</p>
+                <button
+                  type="button"
+                  onClick={copyTestCard}
+                  className="rounded-lg bg-surface px-2.5 py-1 text-[11px] font-semibold text-fg ring-1 ring-line transition hover:bg-hover"
+                >
+                  {copiedCard ? "Copied ✓" : "Copy card"}
+                </button>
+              </div>
+              <p className="mt-1.5 font-mono text-[11px] font-semibold text-fg">
+                4084 0840 8408 4081 · Exp 12/30 · CVV 408
+              </p>
+              <p className="mt-1 text-[11px] text-fg-subtle">No real money is charged in Paystack test mode.</p>
+            </div>
           )}
           <p className="text-center text-xs text-fg-subtle">Secure payment by Paystack. Card, bank transfer and USSD accepted.</p>
         </section>

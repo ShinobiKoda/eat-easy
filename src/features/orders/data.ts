@@ -1,7 +1,8 @@
 import "server-only";
 
 import { paginateMeta } from "@/lib/pagination";
-import { createClient } from "@/lib/supabase/server";
+import type { GuestOrderGrant } from "@/lib/guest-utils";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { STATUS_LABEL, type OrderStatus } from "./status";
 
 export { STATUS_LABEL, type OrderStatus };
@@ -11,6 +12,7 @@ export type OrderListFilter = "all" | "active" | "completed" | "cancelled";
 
 const ORDER_SELECT = `id, reference, status, currency, subtotal_kobo, discount_kobo, tax_kobo, tip_kobo, total_kobo,
   delivery_address, notes, scheduled_for, payment_url, paid_at, created_at,
+  guest_email, guest_name, guest_token,
   restaurants (name, slug),
   order_items (id, menu_item_id, name, image_url, unit_price_kobo, quantity, options, line_total_kobo),
   order_events (status, created_at)`;
@@ -88,6 +90,35 @@ export async function getMyOrder(id: string) {
   const { data, error } = await supabase.from("orders").select(ORDER_SELECT).eq("id", id).maybeSingle();
   if (error) throw error;
   return data;
+}
+
+export async function getGuestOrder(id: string, token: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !token) return null;
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("orders")
+    .select(ORDER_SELECT)
+    .eq("id", id)
+    .is("user_id", null)
+    .eq("guest_token", token)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function getGuestOrdersFromGrants(grants: GuestOrderGrant[]) {
+  if (grants.length === 0) return [];
+  const tokenById = new Map(grants.map((g) => [g.id, g.token]));
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("orders")
+    .select(`${SUMMARY_SELECT}, guest_email, guest_token`)
+    .is("user_id", null)
+    .in("id", [...tokenById.keys()])
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+
+  return data.filter((o) => Boolean(o.guest_token) && o.guest_token === tokenById.get(o.id));
 }
 
 export type OrderDetail = NonNullable<Awaited<ReturnType<typeof getMyOrder>>>;

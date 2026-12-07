@@ -114,6 +114,7 @@ export function orderReceipt({
   deliveryAddress,
   scheduledFor,
   pointsEarned,
+  trackPath,
 }: Base & {
   customerName?: string | null;
   orderId: string;
@@ -129,9 +130,10 @@ export function orderReceipt({
   deliveryAddress: string | null;
   scheduledFor: string | null;
   pointsEarned: number;
+  trackPath?: string;
 }): Email {
   const hi = firstName(customerName);
-  const trackUrl = `${siteUrl}/orders/${orderId}`;
+  const trackUrl = `${siteUrl}${trackPath ?? `/orders/${orderId}`}`;
   const shortRef = `#${reference.slice(-6)}`;
 
   const itemRowsHtml = items
@@ -220,15 +222,17 @@ export function orderReady({
   reference,
   restaurantName,
   deliveryAddress,
+  trackPath,
 }: Base & {
   customerName?: string | null;
   orderId: string;
   reference: string;
   restaurantName: string;
   deliveryAddress: string | null;
+  trackPath?: string;
 }): Email {
   const hi = firstName(customerName);
-  const trackUrl = `${siteUrl}/orders/${orderId}`;
+  const trackUrl = `${siteUrl}${trackPath ?? `/orders/${orderId}`}`;
   const shortRef = `#${reference.slice(-6)}`;
 
   const detail = deliveryAddress

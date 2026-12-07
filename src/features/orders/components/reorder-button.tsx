@@ -32,6 +32,7 @@ type PendingPlan = Extract<PrepareReorderResult, { ok: true }> & {
 
 type Props = {
   orderId: string;
+  guestToken?: string;
   label?: string;
   size?: "sm" | "md";
   className?: string;
@@ -39,6 +40,7 @@ type Props = {
 
 export function ReorderButton({
   orderId,
+  guestToken,
   label = "Order again",
   size = "sm",
   className,
@@ -70,7 +72,7 @@ export function ReorderButton({
 
     setBusy(true);
     try {
-      const res = await withTimeout(prepareReorder(orderId), REORDER_TIMEOUT_MS);
+      const res = await withTimeout(prepareReorder(orderId, guestToken), REORDER_TIMEOUT_MS);
       setBusy(false);
 
       if (!res.ok) {

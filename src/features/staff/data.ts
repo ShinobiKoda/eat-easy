@@ -11,6 +11,7 @@ export async function getKitchenOrders() {
     .from("orders")
     .select(
       `id, reference, status, delivery_address, notes, scheduled_for, paid_at, created_at, total_kobo, currency,
+       guest_name, guest_email,
        restaurants (id, name),
        profiles (full_name, phone),
        order_items (id, name, quantity, options)`,
@@ -31,7 +32,13 @@ export async function getKitchenOrders() {
     totalKobo: o.total_kobo,
     currency: o.currency,
     restaurant: o.restaurants ? { id: o.restaurants.id, name: o.restaurants.name } : null,
-    customer: o.profiles?.full_name ?? "Customer",
+    customer:
+      o.profiles?.full_name ??
+      (o.guest_name
+        ? `${o.guest_name} (Guest)`
+        : o.guest_email
+          ? `${o.guest_email} (Guest)`
+          : "Customer"),
     customerPhone: o.profiles?.phone ?? null,
     items: o.order_items.map((i) => ({
       id: i.id,

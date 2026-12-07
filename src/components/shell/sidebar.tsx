@@ -31,7 +31,10 @@ function navFor(user: SidebarUser): { title: string; items: NavItem[] }[] {
         { href: "/help", label: "Help & FAQ", icon: "help" },
       ]
     : [
+        { href: "/home", label: "Home", icon: "home" },
         { href: "/restaurants", label: "Restaurants", icon: "store" },
+        { href: "/assistant", label: "Assistant", icon: "sparkles" },
+        { href: "/orders", label: "My orders", icon: "receipt" },
         { href: "/help", label: "Help & FAQ", icon: "help" },
       ];
   const work: NavItem[] = [];
@@ -152,10 +155,20 @@ export function SidebarPanel({ user }: { user: SidebarUser }) {
       <div className="flex flex-col gap-3 border-t border-white/[0.06] p-3">
         <ThemeControl />
         {user ? <AccountCard user={user} /> : (
-          <Link href="/login" title="Log in" className="flex h-11 items-center justify-center gap-2 rounded-2xl bg-white/[0.08] font-semibold text-white transition hover:bg-white/[0.14]">
-            <icons.login className="size-5" />
-            <span className="md:collapsed:sr-only">Log in</span>
-          </Link>
+          <div className="flex flex-col gap-2">
+            <Link
+              href="/signup"
+              title="Create free account"
+              className="flex h-10 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-400 to-brand-500 font-semibold text-white shadow-sm transition hover:brightness-105"
+            >
+              <span className="md:collapsed:hidden">Create free account</span>
+              <span className="hidden md:collapsed:inline">+</span>
+            </Link>
+            <Link href="/login" title="Log in" className="flex h-10 items-center justify-center gap-2 rounded-2xl bg-white/[0.08] font-semibold text-white transition hover:bg-white/[0.14]">
+              <icons.login className="size-5" />
+              <span className="md:collapsed:sr-only">Log in</span>
+            </Link>
+          </div>
         )}
       </div>
     </>

@@ -4,11 +4,23 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-/** Subscribes to this order's row (RLS-filtered) and refreshes the page when its status changes. */
-export function LiveOrderUpdates({ orderId }: { orderId: string }) {
+/**
+ * Refreshes active order tracking: uses Supabase Realtime for signed-in owners
+ * and lightweight polling for guest tracking links.
+ */
+export function LiveOrderUpdates({ orderId, isGuest = false }: { orderId: string; isGuest?: boolean }) {
   const router = useRouter();
 
   useEffect(() => {
+    if (isGuest) {
+      const timer = setInterval(() => {
+        if (typeof document === "undefined" || document.visibilityState === "visible") {
+          router.refresh();
+        }
+      }, 8000);
+      return () => clearInterval(timer);
+    }
+
     const supabase = createClient();
     const channel = supabase
       .channel(`order:${orderId}`)
@@ -19,7 +31,7 @@ export function LiveOrderUpdates({ orderId }: { orderId: string }) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [orderId, router]);
+  }, [orderId, isGuest, router]);
 
   return null;
 }

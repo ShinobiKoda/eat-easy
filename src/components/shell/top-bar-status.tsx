@@ -5,7 +5,26 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function TopBarStatus() {
   const user = await getCurrentUser();
-  if (!user) return null;
+  if (!user) {
+    return (
+      <div className="hidden items-center gap-2 lg:flex">
+        <Link
+          href="/assistant"
+          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-xs font-semibold text-accent transition hover:brightness-95"
+          title="Try AI meal picks"
+        >
+          <span aria-hidden>✨</span>
+          <span>Ask AI</span>
+        </Link>
+        <Link
+          href="/signup"
+          className="inline-flex h-10 items-center rounded-full bg-surface px-3.5 text-xs font-semibold text-fg shadow-xs ring-1 ring-line transition hover:bg-hover"
+        >
+          Sign up
+        </Link>
+      </div>
+    );
+  }
 
   const supabase = await createClient();
   const [orderRes, rewardRes] = await Promise.all([

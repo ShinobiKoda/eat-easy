@@ -4,20 +4,32 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { getMenu } from "@/features/catalog/data";
 import { getCurrentUser } from "@/lib/auth";
+import { resolveGuestOrderToken } from "@/lib/guest";
 import { isPaystackConfigured } from "@/lib/paystack";
-import { byUser, rateLimit } from "@/lib/rate-limit";
-import { createClient } from "@/lib/supabase/server";
+import { byIp, byUser, rateLimit } from "@/lib/rate-limit";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { confirmPayment } from "./confirm-payment";
-import { getMyOrder, type OrderStatus } from "./data";
+import { getGuestOrder, getMyOrder, type OrderStatus } from "./data";
 import { reconcileReorder, type ReorderReconciliation, type ReorderUnavailableItem } from "./reorder";
 
+async function loadAuthorizedOrder(orderId: string, guestToken?: string) {
+  const user = await getCurrentUser();
+  if (user) {
+    const order = await getMyOrder(orderId);
+    return { order, user, token: null as string | null };
+  }
+  const token = await resolveGuestOrderToken(orderId, guestToken);
+  if (!token) return { order: null, user: null, token: null as string | null };
+  const order = await getGuestOrder(orderId, token);
+  return { order, user: null, token };
+}
+
 /**
- * Asks Paystack about a pending order and updates it. Used by the order page while
- * it waits after the customer returns from checkout. Only works on the caller's own
- * orders (getMyOrder runs under RLS).
+ * Asks Paystack about a pending order and updates it. Works for both the signed-in owner
+ * (under RLS) and a guest presenting a valid guest_token / cookie grant.
  */
-export async function checkPayment(orderId: string): Promise<{ status: OrderStatus }> {
-  const order = await getMyOrder(orderId);
+export async function checkPayment(orderId: string, guestToken?: string): Promise<{ status: OrderStatus }> {
+  const { order } = await loadAuthorizedOrder(orderId, guestToken);
   if (!order) return { status: "cancelled" };
   if (order.status !== "pending_payment" || !isPaystackConfigured()) return { status: order.status };
   try {
@@ -34,19 +46,34 @@ export async function checkPayment(orderId: string): Promise<{ status: OrderStat
 
 /**
  * "Complete payment": checks with Paystack first, because a finished checkout link can't
- * be reopened. Paid already → the page refreshes; still open → back to Paystack.
+ * be reopened. Paid already -> page refreshes; still open -> back to Paystack.
  */
-export async function resumePayment(orderId: string): Promise<{ status: OrderStatus; url?: string; error?: string }> {
-  const { status } = await checkPayment(orderId);
+export async function resumePayment(
+  orderId: string,
+  guestToken?: string,
+): Promise<{ status: OrderStatus; url?: string; error?: string }> {
+  const { status } = await checkPayment(orderId, guestToken);
   if (status !== "pending_payment") return { status };
-  const order = await getMyOrder(orderId);
+  const { order } = await loadAuthorizedOrder(orderId, guestToken);
   if (!order?.payment_url) return { status, error: "This payment link has expired. Cancel the order and check out again." };
   return { status, url: order.payment_url };
 }
 
-export async function cancelOrder(orderId: string): Promise<{ error?: string }> {
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("cancel_my_order", { p_order_id: orderId });
+export async function cancelOrder(orderId: string, guestToken?: string): Promise<{ error?: string }> {
+  const user = await getCurrentUser();
+  if (user) {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("cancel_my_order", { p_order_id: orderId });
+    if (error) return { error: error.code === "P0001" ? error.message : "Couldn't cancel this order." };
+    refresh();
+    return {};
+  }
+
+  const token = await resolveGuestOrderToken(orderId, guestToken);
+  if (!token) return { error: "This order can no longer be cancelled." };
+
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("cancel_guest_order", { p_order_id: orderId, p_guest_token: token });
   if (error) return { error: error.code === "P0001" ? error.message : "Couldn't cancel this order." };
   refresh();
   return {};
@@ -63,25 +90,23 @@ export type PrepareReorderResult =
 
 /**
  * Validates a past order against the live menu, computing current prices and flagging any
- * sold-out dishes or discontinued add-ons before adding items to the customer's cart.
+ * sold-out dishes or discontinued add-ons before adding items to the cart.
  */
-export async function prepareReorder(orderId: string): Promise<PrepareReorderResult> {
+export async function prepareReorder(orderId: string, guestToken?: string): Promise<PrepareReorderResult> {
   if (!z.uuid().safeParse(orderId).success) {
     return { ok: false, code: "not_found", error: "Order not found." };
   }
 
   const user = await getCurrentUser();
-  if (!user) {
-    return { ok: false, code: "unauthenticated", error: "Please log in to reorder." };
-  }
-
-  const limit = await rateLimit("orders.reorder", [byUser(user.id)], { limit: 30, windowSeconds: 60 });
+  const limit = user
+    ? await rateLimit("orders.reorder", [byUser(user.id)], { limit: 30, windowSeconds: 60 })
+    : await rateLimit("orders.guest-reorder", [byIp()], { limit: 30, windowSeconds: 60 });
   if (!limit.ok) {
     return { ok: false, code: "rate_limited", error: limit.message };
   }
 
   try {
-    const order = await getMyOrder(orderId);
+    const { order } = await loadAuthorizedOrder(orderId, guestToken);
     if (!order) {
       return { ok: false, code: "not_found", error: "We couldn't find that order." };
     }

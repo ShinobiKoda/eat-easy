@@ -7,7 +7,8 @@ import {
   type AllergenId,
   type DietaryId,
 } from "@/features/dietary/constants";
-import { requireUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
+import { hasUsedGuestAiTrial } from "@/lib/guest";
 import { paginateMeta } from "@/lib/pagination";
 import { createClient } from "@/lib/supabase/server";
 
@@ -59,6 +60,8 @@ export async function getAssistantPageData({
   pageSize?: number;
 } = {}): Promise<{
   restaurants: AssistantRestaurantOption[];
+  isGuest: boolean;
+  guestTrialUsed: boolean;
   history: SavedRecommendation[];
   historyTotal: number;
   historyPage: number;
@@ -67,7 +70,23 @@ export async function getAssistantPageData({
   allergens: AllergenId[];
   dietaryTags: DietaryId[];
 }> {
-  const user = await requireUser();
+  const user = await getCurrentUser();
+  if (!user) {
+    const [catalog, guestTrialUsed] = await Promise.all([getCatalogIndex(), hasUsedGuestAiTrial()]);
+    return {
+      restaurants: catalog.restaurants.map((r) => ({ id: r.id, name: r.name, slug: r.slug })),
+      isGuest: true,
+      guestTrialUsed,
+      history: [],
+      historyTotal: 0,
+      historyPage: 1,
+      historyTotalPages: 1,
+      historyPageSize: pageSize,
+      allergens: [],
+      dietaryTags: [],
+    };
+  }
+
   const supabase = await createClient();
   const initialFrom = (Math.max(1, historyPage) - 1) * pageSize;
   const initialTo = initialFrom + pageSize - 1;
@@ -120,6 +139,8 @@ export async function getAssistantPageData({
 
   return {
     restaurants: catalog.restaurants.map((r) => ({ id: r.id, name: r.name, slug: r.slug })),
+    isGuest: false,
+    guestTrialUsed: false,
     history,
     historyTotal: meta.total,
     historyPage: meta.page,

@@ -63,7 +63,7 @@ export default async function LandingPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/signup" className="inline-flex h-13 items-center rounded-2xl bg-gradient-to-r from-brand-400 to-brand-500 px-7 font-semibold text-white shadow-[0_18px_40px_-12px_rgba(255,123,44,0.8)] transition hover:brightness-105">
+              <Link href="/home" className="inline-flex h-13 items-center rounded-2xl bg-gradient-to-r from-brand-400 to-brand-500 px-7 font-semibold text-white shadow-[0_18px_40px_-12px_rgba(255,123,44,0.8)] transition hover:brightness-105">
                 Start ordering
               </Link>
               <Link href="/restaurants" className="inline-flex h-13 items-center rounded-2xl border border-white/30 bg-white/10 px-7 font-semibold text-white backdrop-blur transition hover:bg-white/20">

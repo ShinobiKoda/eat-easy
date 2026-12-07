@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Orders · Admin" };
 
 export default function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   return (
-    <Suspense fallback={<Skeleton className="h-[600px]" />}>
+    <Suspense fallback={<Skeleton className="h-150" />}>
       <Orders searchParams={searchParams} />
     </Suspense>
   );
@@ -73,7 +73,12 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
             {orders.map((o) => (
               <tr key={o.id} className="hover:bg-hover">
                 <td className="px-6 py-3 font-mono text-xs"><Link href={`/orders/${o.id}`} className="font-semibold text-accent hover:underline">{o.reference}</Link></td>
-                <td className="px-6 py-3"><span className="block font-semibold">{o.profiles?.full_name ?? "—"}</span><span className="text-fg-subtle">{o.profiles?.email}</span></td>
+                <td className="px-6 py-3">
+                  <span className="block font-semibold">
+                    {o.profiles?.full_name ?? (o.guest_name ? `${o.guest_name} (Guest)` : o.guest_email ? "Guest order" : "—")}
+                  </span>
+                  <span className="text-fg-subtle">{o.profiles?.email ?? o.guest_email}</span>
+                </td>
                 <td className="px-6 py-3">{o.restaurants?.name}</td>
                 <td className="px-6 py-3 whitespace-nowrap text-fg-subtle">{dateFmt.format(new Date(o.created_at))}</td>
                 <td className="px-6 py-3"><StatusBadge status={o.status} /></td>
