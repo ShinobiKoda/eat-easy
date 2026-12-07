@@ -45,7 +45,7 @@ export async function createClient() {
  * already verified the caller (e.g. the Paystack webhook). Never import in UI code.
  */
 export function createAdminClient() {
-  const secret = process.env.SUPABASE_SECRET_KEY;
+  const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!secret) throw new Error("SUPABASE_SECRET_KEY is not set");
 
   return createSupabaseClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, secret, {
