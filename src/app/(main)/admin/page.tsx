@@ -2,9 +2,9 @@ import { clsx } from "clsx";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PeakHoursChart, RevenueOrdersChart, StatusDonutChart } from "@/features/admin/components/dashboard-charts";
 import { card, Delta, Skeleton } from "@/features/admin/components/ui";
 import { getDashboardStats } from "@/features/admin/data";
-import { STATUS_LABEL } from "@/features/orders/data";
 import { formatMoney } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -23,106 +23,211 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/admin">["s
   const raw = Number((await searchParams).days);
   const days = PERIODS.includes(raw as (typeof PERIODS)[number]) ? raw : 30;
   const s = await getDashboardStats(days);
-  const max = Math.max(1, ...s.daily.map((d) => d.revenue_kobo));
-  const dayFmt = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", timeZone: "UTC" });
+
+  const totalStatusOrders = Object.values(s.status_counts).reduce((sum, n) => sum + (n ?? 0), 0);
+  const conversionPct = totalStatusOrders > 0 ? Math.round((s.orders / totalStatusOrders) * 100) : 0;
+
+  const topMaxQty = Math.max(1, ...s.top_items.map((t) => t.quantity));
+  const restMaxRev = Math.max(1, ...s.by_restaurant.map((r) => r.revenue_kobo));
+  const totalFulfillment = s.fulfillment.deliveryOrders + s.fulfillment.pickupOrders;
+  const deliveryPct =
+    totalFulfillment > 0 ? Math.round((s.fulfillment.deliveryOrders / totalFulfillment) * 100) : 0;
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Header controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-fg-subtle">Last {days} days, compared with the {days} days before.</p>
-        <div className="flex gap-1 rounded-full bg-surface p-1 ring-1 ring-line">
-          {PERIODS.map((p) => (
-            <Link key={p} href={`/admin?days=${p}`} aria-current={p === days ? "page" : undefined}
-              className={clsx("rounded-full px-4 py-1.5 text-sm font-semibold", p === days ? "bg-plum-500 text-white" : "text-fg-muted")}>
-              {p}d
-            </Link>
-          ))}
+        <p className="text-sm text-fg-muted">
+          Showing the last <span className="font-semibold text-fg">{days} days</span> compared against the prior {days} days.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/staff"
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-xs font-semibold text-fg ring-1 ring-line transition hover:bg-hover"
+          >
+            <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
+            {s.active_orders} active in kitchen
+          </Link>
+          <div className="flex gap-1 rounded-full bg-surface p-1 ring-1 ring-line">
+            {PERIODS.map((p) => (
+              <Link
+                key={p}
+                href={`/admin?days=${p}`}
+                aria-current={p === days ? "page" : undefined}
+                className={clsx(
+                  "rounded-full px-4 py-1.5 text-xs font-semibold transition",
+                  p === days ? "bg-plum-500 text-white" : "text-fg-muted hover:text-fg",
+                )}
+              >
+                {p}d
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Revenue" value={formatMoney(s.revenue_kobo, s.currency)} delta={<Delta current={s.revenue_kobo} previous={s.revenue_prev_kobo} />} />
-        <Stat label="Paid orders" value={s.orders.toLocaleString()} delta={<Delta current={s.orders} previous={s.orders_prev} />} />
-        <Stat label="Average order" value={formatMoney(s.avg_order_kobo, s.currency)} />
-        <Stat label="New customers" value={s.new_customers.toLocaleString()} delta={<Delta current={s.new_customers} previous={s.new_customers_prev} />} />
+      {/* Hero KPI strip */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <Stat
+          label="Revenue"
+          value={formatMoney(s.revenue_kobo, s.currency)}
+          delta={<Delta current={s.revenue_kobo} previous={s.revenue_prev_kobo} />}
+        />
+        <Stat
+          label="Paid orders"
+          value={s.orders.toLocaleString()}
+          delta={<Delta current={s.orders} previous={s.orders_prev} />}
+        />
+        <Stat label="Avg order value" value={formatMoney(s.avg_order_kobo, s.currency)} />
+        <Stat
+          label="New customers"
+          value={s.new_customers.toLocaleString()}
+          delta={<Delta current={s.new_customers} previous={s.new_customers_prev} />}
+        />
+        <Stat
+          label="Paid conversion"
+          value={`${conversionPct}%`}
+          sub={`${totalStatusOrders.toLocaleString()} total checkouts`}
+        />
       </div>
 
-      <section className={card}>
-        <div className="mb-6 flex items-baseline justify-between">
-          <h2 className="font-display text-lg font-bold">Revenue per day</h2>
-          <Link href="/staff" className="text-sm font-semibold text-accent hover:underline">{s.active_orders} active in kitchen →</Link>
-        </div>
-        <div className="flex h-48 items-end gap-[3px]" role="img" aria-label={`Daily revenue over the last ${days} days`}>
-          {s.daily.map((d) => (
-            <div key={d.day} className="group relative flex h-full flex-1 items-end">
-              <div
-                className="w-full rounded-t-md bg-gradient-to-t from-plum-500 to-plum-300 transition group-hover:from-brand-500 group-hover:to-brand-400"
-                style={{ height: `${Math.max(d.revenue_kobo > 0 ? 3 : 1, (d.revenue_kobo / max) * 100)}%` }}
-              />
-              <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 rounded-lg bg-ink-900 px-3 py-2 text-xs whitespace-nowrap text-white group-hover:block">
-                {dayFmt.format(new Date(d.day))}: {formatMoney(d.revenue_kobo, s.currency)} · {d.orders} orders
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="mt-2 flex justify-between text-xs text-fg-subtle">
-          <span>{s.daily[0] && dayFmt.format(new Date(s.daily[0].day))}</span>
-          <span>Today</span>
-        </div>
-      </section>
+      {/* Interactive daily trend */}
+      <RevenueOrdersChart
+        daily={s.daily}
+        currency={s.currency}
+        days={days}
+        activeOrders={s.active_orders}
+      />
 
+      {/* Mid-row visualizations */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <StatusDonutChart statusCounts={s.status_counts} />
+        <PeakHoursChart hourly={s.hourly} currency={s.currency} />
+      </div>
+
+      {/* Bottom breakdowns */}
       <div className="grid gap-6 lg:grid-cols-3">
         <section className={card}>
-          <h2 className="mb-4 font-display text-lg font-bold">Top dishes</h2>
-          {s.top_items.length === 0 ? <Empty /> : (
-            <ol className="flex flex-col gap-3">
+          <h2 className="mb-4 font-display text-lg font-bold text-fg">Top dishes</h2>
+          {s.top_items.length === 0 ? (
+            <Empty />
+          ) : (
+            <ol className="flex flex-col gap-3.5">
               {s.top_items.map((t, i) => (
-                <li key={t.name} className="flex items-center gap-3">
-                  <span className="grid size-7 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-600">{i + 1}</span>
-                  <span className="flex-1 truncate">{t.name}</span>
-                  <span className="text-sm text-fg-subtle">{t.quantity} sold</span>
+                <li key={t.name} className="flex flex-col gap-1.5">
+                  <div className="flex items-center gap-2.5 text-sm">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-600 dark:bg-ink-800 dark:text-brand-400">
+                      {i + 1}
+                    </span>
+                    <span className="flex-1 truncate font-medium text-fg">{t.name}</span>
+                    <span className="shrink-0 text-xs font-semibold text-fg-muted tabular-nums">
+                      {t.quantity} sold · {formatMoney(t.revenue_kobo, s.currency)}
+                    </span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-fill">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-500"
+                      style={{ width: `${Math.round((t.quantity / topMaxQty) * 100)}%` }}
+                    />
+                  </div>
                 </li>
               ))}
             </ol>
           )}
         </section>
+
         <section className={card}>
-          <h2 className="mb-4 font-display text-lg font-bold">By restaurant</h2>
-          <ul className="flex flex-col gap-3">
+          <h2 className="mb-4 font-display text-lg font-bold text-fg">Revenue by restaurant</h2>
+          <ul className="flex flex-col gap-3.5">
             {s.by_restaurant.map((r) => (
-              <li key={r.name} className="flex items-center justify-between gap-3">
-                <span className="truncate">{r.name}</span>
-                <span className="text-right text-sm"><span className="font-semibold">{formatMoney(r.revenue_kobo, s.currency)}</span><span className="block text-fg-subtle">{r.orders} orders</span></span>
+              <li key={r.name} className="flex flex-col gap-1.5">
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="truncate font-medium text-fg">{r.name}</span>
+                  <span className="shrink-0 text-xs text-fg-muted tabular-nums">
+                    <span className="font-semibold text-fg">{formatMoney(r.revenue_kobo, s.currency)}</span> · {r.orders}
+                  </span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-fill">
+                  <div
+                    className="h-full rounded-full bg-plum-500"
+                    style={{ width: `${Math.round((r.revenue_kobo / restMaxRev) * 100)}%` }}
+                  />
+                </div>
               </li>
             ))}
           </ul>
         </section>
+
         <section className={card}>
-          <h2 className="mb-4 font-display text-lg font-bold">Orders by status</h2>
-          {Object.keys(s.status_counts).length === 0 ? <Empty /> : (
-            <ul className="flex flex-col gap-2">
-              {Object.entries(s.status_counts).map(([status, n]) => (
-                <li key={status}>
-                  <Link href={`/admin/orders?status=${status}`} className="flex justify-between rounded-xl px-2 py-1 hover:bg-hover">
-                    <span>{STATUS_LABEL[status as keyof typeof STATUS_LABEL]}</span>
-                    <span className="font-semibold">{n}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <h2 className="mb-4 font-display text-lg font-bold text-fg">Fulfilment &amp; economics</h2>
+
+          <div className="flex flex-col gap-5">
+            <div>
+              <div className="mb-1.5 flex justify-between text-xs font-semibold text-fg-muted">
+                <span>Delivery ({s.fulfillment.deliveryOrders})</span>
+                <span>Pickup ({s.fulfillment.pickupOrders})</span>
+              </div>
+              <div className="flex h-3 overflow-hidden rounded-full bg-fill">
+                {totalFulfillment > 0 && (
+                  <>
+                    <div className="bg-plum-500" style={{ width: `${deliveryPct}%` }} />
+                    <div className="bg-brand-400" style={{ width: `${100 - deliveryPct}%` }} />
+                  </>
+                )}
+              </div>
+            </div>
+
+            <dl className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-fill/50 p-3.5">
+                <dt className="text-xs text-fg-subtle">Kitchen tips</dt>
+                <dd className="mt-1 font-display text-lg font-bold text-fg tabular-nums">
+                  {formatMoney(s.economics.totalTipsKobo, s.currency)}
+                </dd>
+              </div>
+              <div className="rounded-2xl bg-fill/50 p-3.5">
+                <dt className="text-xs text-fg-subtle">Coupon discounts</dt>
+                <dd className="mt-1 font-display text-lg font-bold text-fg tabular-nums">
+                  {formatMoney(s.economics.totalDiscountsKobo, s.currency)}
+                </dd>
+              </div>
+              <div className="rounded-2xl bg-fill/50 p-3.5">
+                <dt className="text-xs text-fg-subtle">Points earned</dt>
+                <dd className="mt-1 font-display text-lg font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                  +{s.economics.pointsEarned.toLocaleString()}
+                </dd>
+              </div>
+              <div className="rounded-2xl bg-fill/50 p-3.5">
+                <dt className="text-xs text-fg-subtle">Points redeemed</dt>
+                <dd className="mt-1 font-display text-lg font-bold text-accent tabular-nums">
+                  {s.economics.pointsRedeemed.toLocaleString()}
+                </dd>
+              </div>
+            </dl>
+          </div>
         </section>
       </div>
     </div>
   );
 }
 
-function Stat({ label, value, delta }: { label: string; value: string; delta?: React.ReactNode }) {
+function Stat({
+  label,
+  value,
+  delta,
+  sub,
+}: {
+  label: string;
+  value: string;
+  delta?: React.ReactNode;
+  sub?: string;
+}) {
   return (
     <div className={card}>
-      <p className="text-sm text-fg-subtle">{label}</p>
-      <p className="mt-1 font-display text-2xl font-bold tabular-nums">{value}</p>
-      <div className="mt-1 h-5">{delta}</div>
+      <p className="text-xs font-semibold tracking-wide text-fg-subtle uppercase">{label}</p>
+      <p className="mt-1.5 font-display text-2xl font-bold text-fg tabular-nums">{value}</p>
+      <div className="mt-1 min-h-5">
+        {delta ?? (sub ? <span className="text-xs text-fg-subtle">{sub}</span> : null)}
+      </div>
     </div>
   );
 }
@@ -134,8 +239,16 @@ function Empty() {
 function OverviewSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-28" />
+        ))}
+      </div>
       <Skeleton className="h-72" />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Skeleton className="h-64" />
+        <Skeleton className="h-64" />
+      </div>
     </div>
   );
 }

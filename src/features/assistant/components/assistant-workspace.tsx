@@ -238,7 +238,7 @@ export function AssistantWorkspace({ restaurants, history }: Props) {
                       className={clsx(
                         "flex items-center gap-2 rounded-2xl border px-4 py-3 text-sm font-semibold transition",
                         selected
-                          ? "border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-500 dark:bg-brand-500/15 dark:text-brand-300"
+                          ? "border-brand-500 bg-brand-50 text-brand-600 ring-1 ring-brand-500 dark:bg-brand-500/15 dark:text-brand-400"
                           : "border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg disabled:opacity-45",
                       )}
                     >
@@ -264,7 +264,7 @@ export function AssistantWorkspace({ restaurants, history }: Props) {
                       className={clsx(
                         "flex items-center gap-4 rounded-2xl border p-4 text-left transition",
                         selected
-                          ? "border-plum-500 bg-plum-50/50 ring-1 ring-plum-500 dark:bg-plum-950/30"
+                          ? "border-plum-500 bg-accent-soft/50 ring-1 ring-plum-500 dark:bg-accent-soft/40"
                           : "border-line bg-surface hover:border-line-strong",
                       )}
                     >
@@ -293,7 +293,7 @@ export function AssistantWorkspace({ restaurants, history }: Props) {
                       className={clsx(
                         "flex items-center gap-4 rounded-2xl border p-4 text-left transition",
                         selected
-                          ? "border-plum-500 bg-plum-50/50 ring-1 ring-plum-500 dark:bg-plum-950/30"
+                          ? "border-plum-500 bg-accent-soft/50 ring-1 ring-plum-500 dark:bg-accent-soft/40"
                           : "border-line bg-surface hover:border-line-strong",
                       )}
                     >

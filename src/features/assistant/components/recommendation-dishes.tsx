@@ -52,25 +52,30 @@ export function RecommendationDishes({ dishes }: { dishes: RecommendedDish[] }) 
             key={dish.id}
             className="flex flex-col overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-line"
           >
-            <div className="relative aspect-[4/3] bg-fill">
+            <Link href={`/restaurants/${dish.restaurant.slug}/${dish.slug}`} className="relative aspect-[4/3] bg-fill">
               {dish.imageUrl && (
                 <DishImage
                   src={dish.imageUrl}
                   alt={dish.name}
                   fill
                   sizes="(min-width:1024px) 320px, (min-width:640px) 45vw, 100vw"
-                  className="object-cover"
+                  className="object-cover transition duration-500 hover:scale-105"
                 />
               )}
               <span className="absolute top-3 left-3 rounded-full bg-ink-900/75 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
                 {dish.restaurant.name}
               </span>
-            </div>
+            </Link>
 
             <div className="flex flex-1 flex-col justify-between gap-4 p-5">
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-display text-lg font-bold text-fg">{dish.name}</h3>
+                  <Link
+                    href={`/restaurants/${dish.restaurant.slug}/${dish.slug}`}
+                    className="font-display text-lg font-bold text-fg transition hover:text-accent"
+                  >
+                    {dish.name}
+                  </Link>
                   <span className="shrink-0 font-display text-base font-bold text-accent tabular-nums">
                     {formatMoney(dish.priceKobo, dish.restaurant.currency)}
                   </span>
@@ -119,10 +124,10 @@ export function RecommendationDishes({ dishes }: { dishes: RecommendedDish[] }) 
                     {!dish.isAvailable ? "Sold out" : justAdded ? "Added ✓" : "Add to cart"}
                   </button>
                   <Link
-                    href={`/restaurants/${dish.restaurant.slug}`}
+                    href={`/restaurants/${dish.restaurant.slug}/${dish.slug}`}
                     className="inline-flex h-10 items-center rounded-xl border border-line-strong px-3 text-xs font-semibold text-fg transition hover:bg-hover"
                   >
-                    Menu
+                    Details
                   </Link>
                 </div>
               )}

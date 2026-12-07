@@ -93,7 +93,7 @@ export function RedeemTiers({ balance, tiers }: { balance: number; tiers: Reward
               <div>
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="font-display text-2xl font-bold text-fg">{tier.name}</h3>
-                  <span className="rounded-full bg-plum-500/10 px-3 py-1 text-xs font-bold text-plum-600 tabular-nums dark:text-plum-300">
+                  <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent tabular-nums">
                     {tier.pointsCost.toLocaleString()} pts
                   </span>
                 </div>

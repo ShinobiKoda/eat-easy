@@ -163,7 +163,7 @@ function OrderView({ order, returning, pointsEarned }: { order: OrderDetail; ret
         )}
         {order.notes && <p className="mt-3 rounded-2xl bg-fill p-4 text-sm">Note: {order.notes}</p>}
         {pointsEarned > 0 && (
-          <p className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-plum-50 p-4 text-sm text-plum-800 dark:bg-plum-950/40 dark:text-plum-200">
+          <p className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-accent-soft p-4 text-sm text-fg ring-1 ring-plum-300/30">
             <span>
               You earned <span className="font-bold">+{pointsEarned} reward {pointsEarned === 1 ? "point" : "points"}</span> on this order.
             </span>

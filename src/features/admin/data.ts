@@ -21,14 +21,79 @@ export type DashboardStats = {
   top_items: { name: string; quantity: number; revenue_kobo: number }[];
   by_restaurant: { name: string; orders: number; revenue_kobo: number }[];
   status_counts: Partial<Record<OrderStatus, number>>;
+  fulfillment: {
+    deliveryOrders: number;
+    pickupOrders: number;
+  };
+  economics: {
+    totalDiscountsKobo: number;
+    totalTipsKobo: number;
+    pointsEarned: number;
+    pointsRedeemed: number;
+  };
+  hourly: { hour: number; orders: number; revenueKobo: number }[];
 };
 
-export async function getDashboardStats(days: number) {
+export async function getDashboardStats(days: number): Promise<DashboardStats> {
   await requireRole("admin");
+  const safeDays = Math.min(Math.max(days || 30, 1), 365);
+  const now = new Date();
+  const since = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (safeDays - 1)),
+  ).toISOString();
+
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_dashboard", { p_days: days });
-  if (error) throw error;
-  return data as unknown as DashboardStats;
+  const [rpcRes, paidOrdersRes, rewardTxRes] = await Promise.all([
+    supabase.rpc("admin_dashboard", { p_days: safeDays }),
+    supabase
+      .from("orders")
+      .select("delivery_address, discount_kobo, tip_kobo, total_kobo, paid_at")
+      .gte("paid_at", since)
+      .in("status", ["paid", "preparing", "ready", "completed"]),
+    supabase
+      .from("reward_transactions")
+      .select("kind, points")
+      .gte("created_at", since),
+  ]);
+
+  if (rpcRes.error) throw rpcRes.error;
+  if (paidOrdersRes.error) throw paidOrdersRes.error;
+  if (rewardTxRes.error) throw rewardTxRes.error;
+
+  const base = rpcRes.data as unknown as Omit<DashboardStats, "fulfillment" | "economics" | "hourly">;
+
+  let deliveryOrders = 0;
+  let pickupOrders = 0;
+  let totalDiscountsKobo = 0;
+  let totalTipsKobo = 0;
+  const hourly = Array.from({ length: 24 }, (_, hour) => ({ hour, orders: 0, revenueKobo: 0 }));
+
+  for (const o of paidOrdersRes.data) {
+    if (o.delivery_address) deliveryOrders++;
+    else pickupOrders++;
+    totalDiscountsKobo += o.discount_kobo;
+    totalTipsKobo += o.tip_kobo;
+    if (o.paid_at) {
+      // Nigeria (WAT) is UTC+1 year-round.
+      const hour = (new Date(o.paid_at).getUTCHours() + 1) % 24;
+      hourly[hour].orders += 1;
+      hourly[hour].revenueKobo += o.total_kobo;
+    }
+  }
+
+  let pointsEarned = 0;
+  let pointsRedeemed = 0;
+  for (const tx of rewardTxRes.data) {
+    if (tx.kind === "order_earned" && tx.points > 0) pointsEarned += tx.points;
+    else if (tx.kind === "coupon_redeemed" && tx.points < 0) pointsRedeemed += Math.abs(tx.points);
+  }
+
+  return {
+    ...base,
+    fulfillment: { deliveryOrders, pickupOrders },
+    economics: { totalDiscountsKobo, totalTipsKobo, pointsEarned, pointsRedeemed },
+    hourly,
+  };
 }
 
 export const ORDERS_PAGE_SIZE = 25;

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type RecommendedDish = {
   id: string;
+  slug: string;
   name: string;
   description: string | null;
   imageUrl: string | null;
@@ -53,6 +54,7 @@ export async function getCatalogIndex() {
     for (const item of menu.items) {
       const dish: RecommendedDish = {
         id: item.id,
+        slug: item.slug,
         name: item.name,
         description: item.description,
         imageUrl: item.imageUrl,

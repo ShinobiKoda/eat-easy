@@ -128,3 +128,44 @@ export async function getMenu(slug: string): Promise<Menu | null> {
       })),
   };
 }
+
+export type DishDetail = {
+  restaurant: Restaurant;
+  item: MenuItem;
+  categoryName: string | null;
+  related: MenuItem[];
+};
+
+export async function getDish(restaurantSlug: string, dishSlug: string): Promise<DishDetail | null> {
+  const menu = await getMenu(restaurantSlug);
+  if (!menu) return null;
+
+  const item = menu.items.find((i) => i.slug === dishSlug);
+  if (!item) return null;
+
+  const categoryName = item.categoryId
+    ? (menu.categories.find((c) => c.id === item.categoryId)?.name ?? null)
+    : null;
+
+  const itemTags = new Set(item.tags);
+  const related = menu.items
+    .filter((other) => other.id !== item.id && other.isAvailable)
+    .map((other) => {
+      let score = other.rating;
+      if (item.categoryId && other.categoryId === item.categoryId) score += 3;
+      for (const t of other.tags) {
+        if (itemTags.has(t)) score += 1.5;
+      }
+      return { other, score };
+    })
+    .sort((a, b) => b.score - a.score || b.other.reviewCount - a.other.reviewCount)
+    .slice(0, 4)
+    .map((entry) => entry.other);
+
+  return {
+    restaurant: menu.restaurant,
+    item,
+    categoryName,
+    related,
+  };
+}

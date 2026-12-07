@@ -110,7 +110,7 @@ export function AddressesSection({ addresses }: { addresses: SavedAddress[] }) {
                 key={addr.id}
                 className={clsx(
                   "flex flex-col gap-3 rounded-2xl border p-4 transition sm:flex-row sm:items-center sm:justify-between",
-                  addr.isDefault ? "border-plum-300 bg-plum-50/40 dark:border-plum-700 dark:bg-plum-950/20" : "border-line bg-surface",
+                  addr.isDefault ? "border-plum-300 bg-accent-soft/45 dark:border-plum-300/40 dark:bg-accent-soft/35" : "border-line bg-surface",
                 )}
               >
                 <div className="min-w-0 flex-1">

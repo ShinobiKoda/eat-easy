@@ -11,12 +11,16 @@ type Heading = { title: string; description: string; back?: string };
 
 /** Default titles per section; a page can override with <PageTitle>. */
 function headingFor(pathname: string): Heading {
-  const [first, second] = pathname.split("/").filter(Boolean);
+  const parts = pathname.split("/").filter(Boolean);
+  const [first, second, third] = parts;
   switch (first) {
     case "home":
       return { title: "Home", description: "What are you craving?" };
     case "restaurants":
-      return second ? { title: "Food menu", description: "Menu", back: "/restaurants" } : { title: "Restaurants", description: "Where are we eating?" };
+      if (third && second) return { title: "Dish", description: "Details & add-ons", back: `/restaurants/${second}` };
+      return second
+        ? { title: "Food menu", description: "Menu", back: "/restaurants" }
+        : { title: "Restaurants", description: "Where are we eating?" };
     case "orders":
       return second ? { title: "Order", description: "Track your order", back: "/orders" } : { title: "Orders", description: "Your orders" };
     case "checkout":
@@ -53,7 +57,7 @@ export function TopBar({ actions }: { actions?: ReactNode }) {
   const heading = pageTitle ?? headingFor(pathname);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b border-line/80 bg-canvas/85 shadow-[0_6px_24px_-18px_rgba(33,33,52,0.22)] backdrop-blur-xl">
       <div className="mx-auto flex h-[76px] w-full max-w-6xl items-center gap-3 px-5">
         <button
           type="button"
@@ -83,12 +87,15 @@ export function TopBar({ actions }: { actions?: ReactNode }) {
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="min-w-0"
           >
-            <p className="text-xs font-semibold tracking-wide text-fg-subtle uppercase">{heading.title}</p>
+            <div className="flex items-center gap-2">
+              <span className="inline-block size-1.5 rounded-full bg-brand-500" aria-hidden />
+              <p className="text-[11px] font-bold tracking-[0.12em] text-fg-subtle uppercase">{heading.title}</p>
+            </div>
             <p className="truncate font-display text-xl font-bold tracking-tight text-fg sm:text-2xl">{heading.description}</p>
           </motion.div>
         </AnimatePresence>
 
-        <div className="ml-auto flex items-center gap-2">{actions}</div>
+        <div className="ml-auto flex items-center gap-2.5">{actions}</div>
       </div>
     </header>
   );

@@ -259,7 +259,7 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses, initialC
                       className={clsx(
                         "flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition",
                         selected
-                          ? "border-plum-500 bg-plum-50/40 ring-1 ring-plum-500 dark:bg-plum-950/20"
+                          ? "border-plum-500 bg-accent-soft/45 ring-1 ring-plum-500 dark:bg-accent-soft/35"
                           : "border-line bg-surface hover:border-line-strong",
                       )}
                     >
@@ -276,7 +276,7 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses, initialC
                         <span className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold text-fg">{addr.label}</span>
                           {addr.isDefault && (
-                            <span className="rounded-full bg-plum-500/15 px-2 py-0.5 text-xs font-semibold text-plum-600 dark:text-plum-300">
+                            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
                               Default
                             </span>
                           )}
@@ -400,7 +400,7 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses, initialC
           </dl>
           <FormMessage>{quoteError ?? payError}</FormMessage>
           <Button onClick={pay} pending={paying} disabled={!quote || quoting || !!quoteError || needsAddress}>
-            Pay {quote ? formatMoney(quote.totalKobo, currency) : ""}
+            {quote?.totalKobo === 0 ? "Place free order" : `Pay ${quote ? formatMoney(quote.totalKobo, currency) : ""}`}
           </Button>
           {needsAddress && (
             <p className="text-center text-xs font-medium text-fg-muted">

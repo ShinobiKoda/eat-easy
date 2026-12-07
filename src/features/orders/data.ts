@@ -1,19 +1,9 @@
 import "server-only";
 
-import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
+import { STATUS_LABEL, type OrderStatus } from "./status";
 
-export type OrderStatus = Database["public"]["Enums"]["order_status"];
-
-export const STATUS_LABEL: Record<OrderStatus, string> = {
-  pending_payment: "Awaiting payment",
-  paid: "Order received",
-  preparing: "Preparing",
-  ready: "Ready",
-  completed: "Completed",
-  cancelled: "Cancelled",
-  payment_failed: "Payment failed",
-};
+export { STATUS_LABEL, type OrderStatus };
 
 const ORDER_SELECT = `id, reference, status, currency, subtotal_kobo, discount_kobo, tax_kobo, tip_kobo, total_kobo,
   delivery_address, notes, payment_url, paid_at, created_at,

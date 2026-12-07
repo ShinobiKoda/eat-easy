@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageTitle } from "@/components/shell/shell-state";
 import { MenuSkeleton } from "@/components/ui/skeletons";
+import { FeaturedDishesCarousel } from "@/features/catalog/components/featured-dishes-carousel";
 import { MenuBrowser } from "@/features/catalog/components/menu-browser";
 import { getMenu, getRestaurants } from "@/features/catalog/data";
 
@@ -31,16 +32,45 @@ async function RestaurantMenu({ params }: { params: PageProps<"/restaurants/[slu
   const menu = await getMenu((await params).slug);
   if (!menu) notFound();
 
-  const { restaurant } = menu;
+  const { restaurant, items } = menu;
+  const availableCount = items.filter((i) => i.isAvailable).length;
+  const avgRating =
+    items.length > 0 ? (items.reduce((sum, i) => sum + i.rating, 0) / items.length).toFixed(1) : "—";
+  const cuisines = [...new Set(items.flatMap((i) => (i.cuisine ? [i.cuisine] : [])))].slice(0, 3);
+
   return (
-    <>
+    <div className="flex flex-col gap-8 pt-6">
       <PageTitle title="Food menu" description={restaurant.name} back="/restaurants" />
-      <section className="flex flex-col gap-2 py-10">
-        <p className="text-sm font-semibold tracking-wide text-brand-600 uppercase">{restaurant.address}</p>
-        <h1 className="font-display text-4xl font-bold tracking-tight text-fg">{restaurant.name}</h1>
-        {restaurant.description && <p className="max-w-2xl text-fg-muted">{restaurant.description}</p>}
+
+      <section className="flex flex-col justify-between gap-5 rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-bold tracking-wide text-brand-600 uppercase dark:text-brand-400">
+            {restaurant.address}
+          </p>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-fg sm:text-4xl">
+            {restaurant.name}
+          </h1>
+          {restaurant.description && <p className="max-w-2xl text-sm text-fg-muted sm:text-base">{restaurant.description}</p>}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+          <span className="rounded-full bg-fill px-3.5 py-1.5 text-xs font-semibold text-fg">
+            ★ {avgRating} avg
+          </span>
+          <span className="rounded-full bg-fill px-3.5 py-1.5 text-xs font-semibold text-fg">
+            {availableCount} dishes available
+          </span>
+          {cuisines.map((c) => (
+            <span key={c} className="rounded-full bg-accent-soft px-3.5 py-1.5 text-xs font-semibold text-accent">
+              {c}
+            </span>
+          ))}
+        </div>
       </section>
+
+      <FeaturedDishesCarousel restaurant={restaurant} items={items} />
+
       <MenuBrowser menu={menu} />
-    </>
+    </div>
   );
 }
