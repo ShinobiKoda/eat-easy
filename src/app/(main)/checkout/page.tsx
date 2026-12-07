@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { getRestaurants } from "@/features/catalog/data";
 import { CheckoutView } from "@/features/checkout/components/checkout-view";
+import { getMyAddresses } from "@/features/profile/data";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,16 +22,28 @@ export default function CheckoutPage() {
 async function Checkout() {
   const user = await requireUser();
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("coupons")
-    .select("code, description, expires_at, usage_limit, used_count")
-    .eq("user_id", user.id)
-    .gt("expires_at", new Date().toISOString())
-    .order("expires_at");
 
-  const coupons = (data ?? [])
-    .filter((c) => c.usage_limit === null || c.used_count < c.usage_limit)
+  const [couponsRes, redemptionsRes, addresses, restaurants] = await Promise.all([
+    supabase
+      .from("coupons")
+      .select("id, code, description, expires_at, usage_limit, used_count")
+      .eq("user_id", user.id)
+      .gt("expires_at", new Date().toISOString())
+      .order("expires_at"),
+    supabase.from("coupon_redemptions").select("coupon_id").eq("user_id", user.id),
+    getMyAddresses(),
+    getRestaurants(),
+  ]);
+
+  if (couponsRes.error) throw couponsRes.error;
+  if (redemptionsRes.error) throw redemptionsRes.error;
+
+  const redeemedIds = new Set(redemptionsRes.data.map((r) => r.coupon_id));
+  const coupons = couponsRes.data
+    .filter((c) => !redeemedIds.has(c.id) && (c.usage_limit === null || c.used_count < c.usage_limit))
     .map((c) => ({ code: c.code, description: c.description, expiresAt: c.expires_at }));
 
-  return <CheckoutView coupons={coupons} />;
+  const restaurantAddresses = Object.fromEntries(restaurants.map((r) => [r.id, r.address]));
+
+  return <CheckoutView coupons={coupons} addresses={addresses} restaurantAddresses={restaurantAddresses} />;
 }

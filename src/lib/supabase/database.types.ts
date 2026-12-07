@@ -779,6 +779,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_address: { Args: { p_address_id: string }; Returns: undefined }
       evaluate_coupon: {
         Args: { p_code: string; p_subtotal_kobo: number; p_user_id: string }
         Returns: Record<string, unknown>
@@ -898,6 +899,51 @@ export type Database = {
           remaining: number
           reset_at: string
         }[]
+      }
+      save_address: {
+        Args: {
+          p_id?: string
+          p_is_default?: boolean
+          p_label?: string
+          p_line?: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          is_default: boolean
+          label: string
+          latitude: number | null
+          line: string
+          longitude: number | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "addresses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_default_address: {
+        Args: { p_address_id: string }
+        Returns: {
+          created_at: string
+          id: string
+          is_default: boolean
+          label: string
+          latitude: number | null
+          line: string
+          longitude: number | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "addresses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_user_role: {
         Args: {

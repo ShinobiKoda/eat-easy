@@ -8,16 +8,19 @@ import { byUser, rateLimit } from "@/lib/rate-limit";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { checkoutInputSchema, type CheckoutInput, type Quote } from "./schemas";
 
-type Result<T> = ({ ok: true } & T) | { ok: false; error: string; field?: "coupon" };
+type Result<T> = ({ ok: true } & T) | { ok: false; error: string; field?: "coupon" | "address" };
 
 function toItemsJson(items: CheckoutInput["items"]) {
   return items.map((i) => ({ menu_item_id: i.menuItemId, quantity: i.quantity, option_ids: i.optionIds }));
 }
 
 /** Database errors raised with P0001 carry a user-facing message; anything else stays generic. */
-function friendly(error: PostgrestError, couponCode?: string): { ok: false; error: string; field?: "coupon" } {
+function friendly(error: PostgrestError, couponCode?: string): { ok: false; error: string; field?: "coupon" | "address" } {
   if (error.code === "42501") return { ok: false, error: "Please log in to continue." };
   if (error.code === "P0001") {
+    if (/address/i.test(error.message)) {
+      return { ok: false, error: error.message, field: "address" };
+    }
     const isCoupon = Boolean(couponCode) && /code/i.test(error.message);
     return { ok: false, error: error.message, field: isCoupon ? "coupon" : undefined };
   }
@@ -71,13 +74,14 @@ export async function placeOrder(input: CheckoutInput): Promise<Result<{ payment
   const limit = await rateLimit("checkout.place-order", [byUser(user.id)], { limit: 10, windowSeconds: 10 * 60 });
   if (!limit.ok) return { ok: false, error: limit.message };
 
-  const { restaurantId, items, couponCode, tipKobo, notes } = parsed.data;
+  const { restaurantId, items, couponCode, tipKobo, addressId, notes } = parsed.data;
   const supabase = await createClient();
   const { data: order, error } = await supabase.rpc("place_order", {
     p_restaurant_id: restaurantId,
     p_items: toItemsJson(items),
     p_coupon_code: couponCode || undefined,
     p_tip_kobo: tipKobo,
+    p_address_id: addressId || undefined,
     p_notes: notes || undefined,
   });
   if (error) return friendly(error, couponCode);

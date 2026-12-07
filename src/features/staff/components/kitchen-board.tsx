@@ -115,6 +115,13 @@ function OrderTicket({ order, now, next, action }: { order: KitchenOrder; now: n
           </li>
         ))}
       </ul>
+      {order.deliveryAddress ? (
+        <p className="rounded-xl bg-fill px-2.5 py-1.5 text-xs text-fg-muted">
+          <span className="font-semibold text-fg">Deliver:</span> {order.deliveryAddress}
+        </p>
+      ) : (
+        <span className="w-fit rounded-full bg-fill px-2.5 py-0.5 text-xs font-semibold text-fg-muted">Pickup</span>
+      )}
       {order.notes && <p className="rounded-xl bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-100">📝 {order.notes}</p>}
       {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
       <div className="flex gap-2">

@@ -103,7 +103,7 @@ function OrderView({ order, returning }: { order: OrderDetail; returning: boolea
               const at = reached.get(s);
               return (
                 <li key={s} className="flex flex-col gap-2">
-                  <span className={clsx("h-2 rounded-full transition-colors", done ? "bg-gradient-to-r from-brand-400 to-brand-500" : "bg-fill")} />
+                  <span className={clsx("h-2 rounded-full transition-colors", done ? "bg-linear-to-r from-brand-400 to-brand-500" : "bg-fill")} />
                   <span className={clsx("text-sm font-semibold", done ? "text-fg" : "text-fg-subtle")}>{STATUS_LABEL[s]}</span>
                   {at && <span className="text-xs text-fg-subtle">{timeFmt.format(new Date(at))}</span>}
                 </li>
@@ -139,7 +139,16 @@ function OrderView({ order, returning }: { order: OrderDetail; returning: boolea
           {order.tip_kobo > 0 && <Line label="Tip" value={order.tip_kobo} currency={currency} />}
           <Line label="Total" value={order.total_kobo} currency={currency} bold />
         </dl>
-        {order.notes && <p className="mt-4 rounded-2xl bg-fill p-4 text-sm">Note: {order.notes}</p>}
+        {order.delivery_address ? (
+          <p className="mt-4 rounded-2xl bg-fill p-4 text-sm">
+            <span className="font-semibold text-fg">Deliver to:</span> {order.delivery_address}
+          </p>
+        ) : (
+          <p className="mt-4 rounded-2xl bg-fill p-4 text-sm">
+            <span className="font-semibold text-fg">Pickup</span> at {order.restaurants?.name ?? "restaurant"}
+          </p>
+        )}
+        {order.notes && <p className="mt-3 rounded-2xl bg-fill p-4 text-sm">Note: {order.notes}</p>}
         <p className="mt-4 text-xs text-fg-subtle">Reference {order.reference}</p>
       </section>
     </div>

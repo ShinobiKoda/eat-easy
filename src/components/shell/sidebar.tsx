@@ -23,6 +23,7 @@ function navFor(user: SidebarUser): { title: string; items: NavItem[] }[] {
         { href: "/home", label: "Home", icon: "home" },
         { href: "/restaurants", label: "Restaurants", icon: "store" },
         { href: "/orders", label: "My orders", icon: "receipt" },
+        { href: "/profile", label: "Profile", icon: "user" },
       ]
     : [{ href: "/restaurants", label: "Restaurants", icon: "store" }];
   const work: NavItem[] = [];
@@ -204,21 +205,29 @@ function ThemeControl() {
 }
 
 function AccountCard({ user }: { user: NonNullable<SidebarUser> }) {
+  const { setMobileOpen } = useShell();
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-white/[0.05] p-2 md:collapsed:flex-col md:collapsed:bg-transparent md:collapsed:p-0">
-      <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-plum-300 to-plum-500 font-display text-sm font-bold">
-        {user.avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- avatars come from arbitrary OAuth hosts
-          <img src={user.avatarUrl} alt="" className="size-full object-cover" referrerPolicy="no-referrer" />
-        ) : (
-          initials
-        )}
-      </div>
-      <div className="min-w-0 flex-1 md:collapsed:sr-only">
-        <p className="truncate text-sm font-bold">{user.name}</p>
-        <p className="truncate text-xs text-white/45">{user.email}</p>
-      </div>
+    <div className="flex items-center gap-2 rounded-2xl bg-white/[0.05] p-2 md:collapsed:flex-col md:collapsed:bg-transparent md:collapsed:p-0">
+      <Link
+        href="/profile"
+        title="Profile & addresses"
+        onClick={() => setMobileOpen(false)}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-0.5 transition hover:bg-white/[0.06] md:collapsed:flex-none"
+      >
+        <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-plum-300 to-plum-500 font-display text-sm font-bold">
+          {user.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- avatars come from arbitrary OAuth hosts
+            <img src={user.avatarUrl} alt="" className="size-full object-cover" referrerPolicy="no-referrer" />
+          ) : (
+            initials
+          )}
+        </div>
+        <div className="min-w-0 flex-1 md:collapsed:sr-only">
+          <p className="truncate text-sm font-bold">{user.name}</p>
+          <p className="truncate text-xs text-white/45">{user.email}</p>
+        </div>
+      </Link>
       <form action={signOut} onSubmit={() => cart.clear()}>
         <button type="submit" title="Sign out" aria-label="Sign out" className="grid size-9 place-items-center rounded-xl text-white/50 transition hover:bg-white/[0.08] hover:text-white">
           <icons.logout className="size-[18px]" />

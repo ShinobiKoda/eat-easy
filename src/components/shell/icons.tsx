@@ -52,6 +52,12 @@ export const icons = {
   monitor: (p: SVGProps<SVGSVGElement>) => (
     <Icon {...p}><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></Icon>
   ),
+  user: (p: SVGProps<SVGSVGElement>) => (
+    <Icon {...p}><circle cx="12" cy="8" r="4" /><path d="M4 20a8 8 0 0 1 16 0" /></Icon>
+  ),
+  pin: (p: SVGProps<SVGSVGElement>) => (
+    <Icon {...p}><path d="M12 21s-6-5.7-6-10a6 6 0 1 1 12 0c0 4.3-6 10-6 10Z" /><circle cx="12" cy="11" r="2.5" /></Icon>
+  ),
 };
 
 export type IconName = keyof typeof icons;

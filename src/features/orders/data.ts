@@ -16,7 +16,7 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 };
 
 const ORDER_SELECT = `id, reference, status, currency, subtotal_kobo, discount_kobo, tax_kobo, tip_kobo, total_kobo,
-  notes, payment_url, paid_at, created_at,
+  delivery_address, notes, payment_url, paid_at, created_at,
   restaurants (name, slug),
   order_items (id, name, image_url, unit_price_kobo, quantity, options, line_total_kobo),
   order_events (status, created_at)`;

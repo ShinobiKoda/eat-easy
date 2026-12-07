@@ -2,13 +2,17 @@
 
 import { clsx } from "clsx";
 import Image from "next/image";
-import { DishImage } from "@/components/ui/dish-image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { DishImage } from "@/components/ui/dish-image";
 import { FormMessage } from "@/components/ui/field";
 import { Quantity } from "@/components/ui/quantity";
 import { cart, cartTotals, useCart } from "@/features/cart/store";
+import { AddressForm } from "@/features/profile/components/address-form";
+import type { SavedAddress } from "@/features/profile/data";
+import { MAX_ADDRESSES } from "@/features/profile/schemas";
 import { formatMoney } from "@/lib/money";
 import { getQuote, placeOrder } from "../actions";
 import type { CheckoutInput, Quote } from "../schemas";
@@ -17,10 +21,25 @@ export type AvailableCoupon = { code: string; description: string; expiresAt: st
 
 const TIPS = [0, 5, 10, 15] as const;
 
-export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
+type Props = {
+  coupons: AvailableCoupon[];
+  addresses: SavedAddress[];
+  restaurantAddresses: Record<string, string>;
+};
+
+export function CheckoutView({ coupons, addresses, restaurantAddresses }: Props) {
+  const router = useRouter();
   const c = useCart();
   const { subtotalKobo: displaySubtotal } = cartTotals(c);
   const currency = c.restaurant?.currency ?? "NGN";
+
+  const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
+  const [selectedAddressId, setSelectedAddressId] = useState<string | undefined>(
+    () => addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id,
+  );
+  const [extraAddress, setExtraAddress] = useState<SavedAddress | null>(null);
+  const [addingAddress, setAddingAddress] = useState(false);
+  const [addressError, setAddressError] = useState<string>();
 
   const [tipPercent, setTipPercent] = useState<number>(0);
   const [couponInput, setCouponInput] = useState("");
@@ -33,6 +52,16 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
   const [quoting, startQuote] = useTransition();
   const [paying, startPay] = useTransition();
 
+  const allAddresses = useMemo(() => {
+    if (!extraAddress || addresses.some((a) => a.id === extraAddress.id)) return addresses;
+    return [extraAddress, ...addresses];
+  }, [addresses, extraAddress]);
+
+  const activeAddressId =
+    selectedAddressId && allAddresses.some((a) => a.id === selectedAddressId)
+      ? selectedAddressId
+      : (allAddresses.find((a) => a.isDefault)?.id ?? allAddresses[0]?.id);
+
   const tipKobo = Math.round((displaySubtotal * tipPercent) / 100);
 
   const input = useMemo<CheckoutInput | null>(() => {
@@ -42,12 +71,13 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
       items: c.lines.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity, optionIds: l.options.map((o) => o.id) })),
       couponCode: appliedCoupon,
       tipKobo,
+      addressId: fulfillment === "delivery" ? activeAddressId : undefined,
       notes: notes || undefined,
     };
-  }, [c, appliedCoupon, tipKobo, notes]);
+  }, [c, appliedCoupon, tipKobo, fulfillment, activeAddressId, notes]);
 
-  // Re-quote from the server whenever the cart, coupon or tip changes (notes don't affect price).
-  const quoteKey = input ? JSON.stringify({ ...input, notes: undefined }) : null;
+  // Re-quote from the server whenever the cart, coupon or tip changes (notes/address don't affect price).
+  const quoteKey = input ? JSON.stringify({ ...input, notes: undefined, addressId: undefined }) : null;
   useEffect(() => {
     if (!quoteKey) return;
     let cancelled = false;
@@ -81,14 +111,26 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
 
   function pay() {
     if (!input) return;
+    if (fulfillment === "delivery" && !activeAddressId) {
+      setAddressError("Select or add a delivery address to continue.");
+      return;
+    }
     setPayError(undefined);
+    setAddressError(undefined);
     startPay(async () => {
       const res = await placeOrder(input);
       if (!res.ok) {
         if (res.field === "coupon") {
           setCouponError(res.error);
           setAppliedCoupon(undefined);
-        } else setPayError(res.error);
+        } else if (res.field === "address") {
+          setAddressError(res.error);
+          setSelectedAddressId(undefined);
+          setExtraAddress(null);
+          router.refresh();
+        } else {
+          setPayError(res.error);
+        }
         return;
       }
       cart.clear();
@@ -107,6 +149,8 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
   }
 
   const card = "rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line";
+  const restaurantAddress = restaurantAddresses[c.restaurant.id] ?? c.restaurant.name;
+  const needsAddress = fulfillment === "delivery" && !activeAddressId;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
@@ -133,6 +177,130 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className={card}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-bold">Delivery or pickup</h2>
+            <Link href="/profile" className="text-sm font-semibold text-accent hover:underline">
+              Manage addresses
+            </Link>
+          </div>
+
+          <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl bg-fill p-1" role="radiogroup" aria-label="Order fulfilment">
+            {(
+              [
+                { value: "delivery", label: "Delivery" },
+                { value: "pickup", label: "Pickup" },
+              ] as const
+            ).map((opt) => {
+              const active = fulfillment === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setFulfillment(opt.value);
+                    setAddressError(undefined);
+                  }}
+                  className={clsx(
+                    "h-10 rounded-xl text-sm font-semibold transition",
+                    active ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {addressError && (
+            <div className="mb-4">
+              <FormMessage>{addressError}</FormMessage>
+            </div>
+          )}
+
+          {fulfillment === "pickup" ? (
+            <div className="rounded-2xl border border-line bg-fill/40 p-4">
+              <p className="text-sm font-semibold text-fg">Pickup at {c.restaurant.name}</p>
+              <p className="mt-1 text-sm text-fg-muted">{restaurantAddress}</p>
+              <p className="mt-2 text-xs text-fg-subtle">You&apos;ll pick this order up directly from the kitchen.</p>
+            </div>
+          ) : allAddresses.length === 0 || addingAddress ? (
+            <AddressForm
+              isFirstAddress={allAddresses.length === 0}
+              submitLabel="Save & use address"
+              onSaved={(saved) => {
+                setExtraAddress(saved);
+                setSelectedAddressId(saved.id);
+                setAddingAddress(false);
+                setAddressError(undefined);
+              }}
+              onCancel={allAddresses.length > 0 ? () => setAddingAddress(false) : undefined}
+            />
+          ) : (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-2" role="radiogroup" aria-label="Delivery address">
+                {allAddresses.map((addr) => {
+                  const selected = activeAddressId === addr.id;
+                  return (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => {
+                        setSelectedAddressId(addr.id);
+                        setAddressError(undefined);
+                      }}
+                      className={clsx(
+                        "flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition",
+                        selected
+                          ? "border-plum-500 bg-plum-50/40 ring-1 ring-plum-500 dark:bg-plum-950/20"
+                          : "border-line bg-surface hover:border-line-strong",
+                      )}
+                    >
+                      <span
+                        aria-hidden
+                        className={clsx(
+                          "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2",
+                          selected ? "border-plum-500" : "border-line-strong",
+                        )}
+                      >
+                        {selected && <span className="size-2.5 rounded-full bg-plum-500" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-fg">{addr.label}</span>
+                          {addr.isDefault && (
+                            <span className="rounded-full bg-plum-500/15 px-2 py-0.5 text-xs font-semibold text-plum-600 dark:text-plum-300">
+                              Default
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-1 block break-words text-sm text-fg-muted">{addr.line}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {allAddresses.length < MAX_ADDRESSES && (
+                <div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setAddingAddress(true)}
+                    className="h-10 px-3 text-sm"
+                  >
+                    + Add new address
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
         <section className={card}>
@@ -227,9 +395,14 @@ export function CheckoutView({ coupons }: { coupons: AvailableCoupon[] }) {
             <Row label="Total" value={quote?.totalKobo} currency={currency} bold />
           </dl>
           <FormMessage>{quoteError ?? payError}</FormMessage>
-          <Button onClick={pay} pending={paying} disabled={!quote || quoting || !!quoteError}>
+          <Button onClick={pay} pending={paying} disabled={!quote || quoting || !!quoteError || needsAddress}>
             Pay {quote ? formatMoney(quote.totalKobo, currency) : ""}
           </Button>
+          {needsAddress && (
+            <p className="text-center text-xs font-medium text-fg-muted">
+              Select or add a delivery address to continue.
+            </p>
+          )}
           <p className="text-center text-xs text-fg-subtle">Secure payment by Paystack. Card, bank transfer and USSD accepted.</p>
         </section>
       </aside>
