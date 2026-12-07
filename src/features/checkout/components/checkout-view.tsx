@@ -17,7 +17,7 @@ import { formatMoney } from "@/lib/money";
 import { getQuote, placeOrder } from "../actions";
 import type { CheckoutInput, Quote } from "../schemas";
 
-export type AvailableCoupon = { code: string; description: string; expiresAt: string };
+export type AvailableCoupon = { code: string; description: string; expiresAt: string; minSubtotalKobo: number };
 
 const TIPS = [0, 5, 10, 15] as const;
 
@@ -25,9 +25,10 @@ type Props = {
   coupons: AvailableCoupon[];
   addresses: SavedAddress[];
   restaurantAddresses: Record<string, string>;
+  initialCoupon?: string;
 };
 
-export function CheckoutView({ coupons, addresses, restaurantAddresses }: Props) {
+export function CheckoutView({ coupons, addresses, restaurantAddresses, initialCoupon }: Props) {
   const router = useRouter();
   const c = useCart();
   const { subtotalKobo: displaySubtotal } = cartTotals(c);
@@ -42,8 +43,8 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses }: Props)
   const [addressError, setAddressError] = useState<string>();
 
   const [tipPercent, setTipPercent] = useState<number>(0);
-  const [couponInput, setCouponInput] = useState("");
-  const [appliedCoupon, setAppliedCoupon] = useState<string | undefined>();
+  const [couponInput, setCouponInput] = useState(initialCoupon ?? "");
+  const [appliedCoupon, setAppliedCoupon] = useState<string | undefined>(initialCoupon);
   const [notes, setNotes] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string>();
@@ -345,6 +346,9 @@ export function CheckoutView({ coupons, addresses, restaurantAddresses }: Props)
                 >
                   <span className="block font-bold text-brand-600">{cp.code}</span>
                   <span className="text-fg-muted">{cp.description}</span>
+                  {cp.minSubtotalKobo > 0 && (
+                    <span className="block text-xs text-fg-subtle">Min. {formatMoney(cp.minSubtotalKobo, currency)}</span>
+                  )}
                 </button>
               ))}
             </div>

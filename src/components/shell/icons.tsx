@@ -58,6 +58,9 @@ export const icons = {
   pin: (p: SVGProps<SVGSVGElement>) => (
     <Icon {...p}><path d="M12 21s-6-5.7-6-10a6 6 0 1 1 12 0c0 4.3-6 10-6 10Z" /><circle cx="12" cy="11" r="2.5" /></Icon>
   ),
+  gift: (p: SVGProps<SVGSVGElement>) => (
+    <Icon {...p}><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13" /><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5C9 3 12 8 12 8s3-5 4.5-5a2.5 2.5 0 0 1 0 5" /></Icon>
+  ),
 };
 
 export type IconName = keyof typeof icons;

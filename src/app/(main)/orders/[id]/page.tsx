@@ -13,6 +13,7 @@ import { getMyOrder, STATUS_LABEL, type OrderDetail, type OrderStatus } from "@/
 import { requireUser } from "@/lib/auth";
 import { formatMoney } from "@/lib/money";
 import { isPaystackConfigured } from "@/lib/paystack";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -46,14 +47,26 @@ async function Order({ params, searchParams }: Pick<PageProps<"/orders/[id]">, "
     }
   }
 
-  return <OrderView order={order} returning={returning} />;
+  let pointsEarned = 0;
+  if (["paid", "preparing", "ready", "completed"].includes(order.status)) {
+    const supabase = await createClient();
+    const { data: tx } = await supabase
+      .from("reward_transactions")
+      .select("points")
+      .eq("order_id", order.id)
+      .eq("kind", "order_earned")
+      .maybeSingle();
+    pointsEarned = tx?.points ?? 0;
+  }
+
+  return <OrderView order={order} returning={returning} pointsEarned={pointsEarned} />;
 }
 
 const STEPS: OrderStatus[] = ["paid", "preparing", "ready", "completed"];
 const timeFmt = new Intl.DateTimeFormat("en-NG", { timeStyle: "short" });
 const dateFmt = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" });
 
-function OrderView({ order, returning }: { order: OrderDetail; returning: boolean }) {
+function OrderView({ order, returning, pointsEarned }: { order: OrderDetail; returning: boolean; pointsEarned: number }) {
   const currency = order.currency;
   const reached = new Map(order.order_events.map((e) => [e.status, e.created_at]));
   const current = STEPS.indexOf(order.status);
@@ -149,6 +162,16 @@ function OrderView({ order, returning }: { order: OrderDetail; returning: boolea
           </p>
         )}
         {order.notes && <p className="mt-3 rounded-2xl bg-fill p-4 text-sm">Note: {order.notes}</p>}
+        {pointsEarned > 0 && (
+          <p className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-plum-50 p-4 text-sm text-plum-800 dark:bg-plum-950/40 dark:text-plum-200">
+            <span>
+              You earned <span className="font-bold">+{pointsEarned} reward {pointsEarned === 1 ? "point" : "points"}</span> on this order.
+            </span>
+            <Link href="/rewards" className="shrink-0 font-semibold text-accent hover:underline">
+              View rewards →
+            </Link>
+          </p>
+        )}
         <p className="mt-4 text-xs text-fg-subtle">Reference {order.reference}</p>
       </section>
     </div>

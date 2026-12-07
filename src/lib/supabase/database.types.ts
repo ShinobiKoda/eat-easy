@@ -712,6 +712,135 @@ export type Database = {
         }
         Relationships: []
       }
+      reward_accounts: {
+        Row: {
+          lifetime_points: number
+          points_balance: number
+          updated_at: string
+          user_id: string
+          welcome_seen_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          lifetime_points?: number
+          points_balance?: number
+          updated_at?: string
+          user_id: string
+          welcome_seen_at?: string | null
+        }
+        Update: {
+          lifetime_points?: number
+          points_balance?: number
+          updated_at?: string
+          user_id?: string
+          welcome_seen_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reward_tiers: {
+        Row: {
+          amount_off_kobo: number
+          description: string
+          id: string
+          is_active: boolean
+          min_subtotal_kobo: number
+          name: string
+          points_cost: number
+          sort_order: number
+          valid_days: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount_off_kobo: number
+          description: string
+          id: string
+          is_active?: boolean
+          min_subtotal_kobo?: number
+          name: string
+          points_cost: number
+          sort_order?: number
+          valid_days?: number
+        }
+        Update: {
+          amount_off_kobo?: number
+          description?: string
+          id?: string
+          is_active?: boolean
+          min_subtotal_kobo?: number
+          name?: string
+          points_cost?: number
+          sort_order?: number
+          valid_days?: number
+        }
+        Relationships: []
+      }
+      reward_transactions: {
+        Row: {
+          coupon_id: string | null
+          created_at: string
+          description: string
+          id: string
+          idempotency_key: string | null
+          kind: string
+          order_id: string | null
+          points: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coupon_id?: string | null
+          created_at?: string
+          description: string
+          id?: string
+          idempotency_key?: string | null
+          kind: string
+          order_id?: string | null
+          points: number
+          user_id: string
+        }
+        Update: {
+          coupon_id?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          idempotency_key?: string | null
+          kind?: string
+          order_id?: string | null
+          points?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_transactions_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -750,6 +879,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      award_order_points: { Args: { p_order_id: string }; Returns: number }
       cancel_my_order: {
         Args: { p_order_id: string }
         Returns: {
@@ -780,6 +910,10 @@ export type Database = {
         }
       }
       delete_address: { Args: { p_address_id: string }; Returns: undefined }
+      dismiss_welcome_popup: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       evaluate_coupon: {
         Args: { p_code: string; p_subtotal_kobo: number; p_user_id: string }
         Returns: Record<string, unknown>
@@ -900,6 +1034,32 @@ export type Database = {
           reset_at: string
         }[]
       }
+      redeem_points_for_coupon: {
+        Args: { p_tier_id: string }
+        Returns: {
+          amount_off_kobo: number
+          code: string
+          created_at: string
+          description: string
+          expires_at: string
+          id: string
+          kind: Database["public"]["Enums"]["coupon_kind"]
+          max_discount_kobo: number | null
+          min_subtotal_kobo: number
+          percent_off: number
+          reward_key: string | null
+          starts_at: string
+          usage_limit: number | null
+          used_count: number
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "coupons"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       save_address: {
         Args: {
           p_id?: string
@@ -970,7 +1130,7 @@ export type Database = {
     }
     Enums: {
       app_role: "customer" | "staff" | "admin"
-      coupon_kind: "welcome" | "milestone" | "promo" | "free_item"
+      coupon_kind: "welcome" | "milestone" | "promo" | "free_item" | "points"
       order_status:
         | "pending_payment"
         | "paid"
@@ -1108,7 +1268,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["customer", "staff", "admin"],
-      coupon_kind: ["welcome", "milestone", "promo", "free_item"],
+      coupon_kind: ["welcome", "milestone", "promo", "free_item", "points"],
       order_status: [
         "pending_payment",
         "paid",
