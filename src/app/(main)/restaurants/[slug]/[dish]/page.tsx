@@ -7,6 +7,7 @@ import { DishImage } from "@/components/ui/dish-image";
 import { Skeleton } from "@/components/ui/skeletons";
 import { DishDetailView } from "@/features/catalog/components/dish-detail-view";
 import { getDish } from "@/features/catalog/data";
+import { DishReviewsSection } from "@/features/reviews/components/dish-reviews-section";
 import { formatMoney } from "@/lib/money";
 
 export async function generateMetadata({
@@ -22,11 +23,11 @@ export async function generateMetadata({
   };
 }
 
-export default function DishDetailPage({ params }: PageProps<"/restaurants/[slug]/[dish]">) {
+export default function DishDetailPage({ params, searchParams }: PageProps<"/restaurants/[slug]/[dish]">) {
   return (
     <main className="mx-auto w-full max-w-6xl px-5 py-8 pb-24">
       <Suspense fallback={<DishPageSkeleton />}>
-        <DishPageContent params={params} />
+        <DishPageContent params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
@@ -34,8 +35,10 @@ export default function DishDetailPage({ params }: PageProps<"/restaurants/[slug
 
 async function DishPageContent({
   params,
+  searchParams,
 }: {
   params: PageProps<"/restaurants/[slug]/[dish]">["params"];
+  searchParams: PageProps<"/restaurants/[slug]/[dish]">["searchParams"];
 }) {
   const { slug, dish } = await params;
   const detail = await getDish(slug, dish);
@@ -60,6 +63,16 @@ async function DishPageContent({
       </nav>
 
       <DishDetailView item={item} restaurant={restaurant} categoryName={categoryName} />
+
+      <Suspense fallback={<Skeleton className="h-56 rounded-3xl" />}>
+        <DishReviewsSection
+          menuItemId={item.id}
+          dishName={item.name}
+          restaurantSlug={restaurant.slug}
+          dishSlug={item.slug}
+          searchParams={searchParams}
+        />
+      </Suspense>
 
       {related.length > 0 && (
         <section className="flex flex-col gap-5 border-t border-line pt-10">

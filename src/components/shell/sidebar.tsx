@@ -23,6 +23,7 @@ function navFor(user: SidebarUser): { title: string; items: NavItem[] }[] {
         { href: "/home", label: "Home", icon: "home" },
         { href: "/restaurants", label: "Restaurants", icon: "store" },
         { href: "/favorites", label: "Favorites", icon: "heart" },
+        { href: "/group", label: "Group orders", icon: "users" },
         { href: "/assistant", label: "Assistant", icon: "sparkles" },
         { href: "/orders", label: "My orders", icon: "receipt" },
         { href: "/rewards", label: "Rewards", icon: "gift" },

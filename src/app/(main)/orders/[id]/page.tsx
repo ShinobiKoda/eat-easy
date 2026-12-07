@@ -11,6 +11,8 @@ import { AwaitingPayment, PendingPaymentActions } from "@/features/orders/compon
 import { ReorderButton } from "@/features/orders/components/reorder-button";
 import { StatusBadge } from "@/features/orders/components/status-badge";
 import { getMyOrder, STATUS_LABEL, type OrderDetail, type OrderStatus } from "@/features/orders/data";
+import { OrderReviewCard } from "@/features/reviews/components/order-review-card";
+import { getMyReviewsForItems } from "@/features/reviews/data";
 import { requireUser } from "@/lib/auth";
 import { formatMoney } from "@/lib/money";
 import { isPaystackConfigured } from "@/lib/paystack";
@@ -60,14 +62,30 @@ async function Order({ params, searchParams }: Pick<PageProps<"/orders/[id]">, "
     pointsEarned = tx?.points ?? 0;
   }
 
-  return <OrderView order={order} returning={returning} pointsEarned={pointsEarned} />;
+  let myReviews: Record<string, { id: string; rating: number; comment: string | null }> = {};
+  if (order.status === "completed") {
+    const itemIds = order.order_items.map((i) => i.menu_item_id).filter((id): id is string => Boolean(id));
+    myReviews = await getMyReviewsForItems(itemIds);
+  }
+
+  return <OrderView order={order} returning={returning} pointsEarned={pointsEarned} myReviews={myReviews} />;
 }
 
 const STEPS: OrderStatus[] = ["paid", "preparing", "ready", "completed"];
 const timeFmt = new Intl.DateTimeFormat("en-NG", { timeStyle: "short" });
 const dateFmt = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" });
 
-function OrderView({ order, returning, pointsEarned }: { order: OrderDetail; returning: boolean; pointsEarned: number }) {
+function OrderView({
+  order,
+  returning,
+  pointsEarned,
+  myReviews,
+}: {
+  order: OrderDetail;
+  returning: boolean;
+  pointsEarned: number;
+  myReviews: Record<string, { id: string; rating: number; comment: string | null }>;
+}) {
   const currency = order.currency;
   const reached = new Map(order.order_events.map((e) => [e.status, e.created_at]));
   const current = STEPS.indexOf(order.status);
@@ -185,6 +203,18 @@ function OrderView({ order, returning, pointsEarned }: { order: OrderDetail; ret
         )}
         <p className="mt-4 text-xs text-fg-subtle">Reference {order.reference}</p>
       </section>
+
+      {order.status === "completed" && (
+        <OrderReviewCard
+          items={order.order_items
+            .filter((i): i is typeof i & { menu_item_id: string } => Boolean(i.menu_item_id))
+            .map((i) => ({
+              menuItemId: i.menu_item_id,
+              name: i.name,
+              existing: myReviews[i.menu_item_id],
+            }))}
+        />
+      )}
     </div>
   );
 }

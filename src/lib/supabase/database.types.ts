@@ -169,6 +169,65 @@ export type Database = {
           },
         ]
       }
+      dish_reviews: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          menu_item_id: string
+          order_id: string
+          rating: number
+          reviewer_name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          menu_item_id: string
+          order_id: string
+          rating: number
+          reviewer_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          menu_item_id?: string
+          order_id?: string
+          rating?: number
+          reviewer_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dish_reviews_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dish_reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dish_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       favorites: {
         Row: {
           created_at: string
@@ -212,6 +271,157 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_session_items: {
+        Row: {
+          created_at: string
+          id: string
+          member_name: string
+          menu_item_id: string
+          note: string | null
+          option_ids: string[]
+          quantity: number
+          session_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          member_name: string
+          menu_item_id: string
+          note?: string | null
+          option_ids?: string[]
+          quantity: number
+          session_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_name?: string
+          menu_item_id?: string
+          note?: string | null
+          option_ids?: string[]
+          quantity?: number
+          session_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_session_items_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_session_items_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "group_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_session_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_session_members: {
+        Row: {
+          display_name: string
+          joined_at: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          display_name: string
+          joined_at?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          display_name?: string
+          joined_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_session_members_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "group_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_session_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_sessions: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          host_user_id: string
+          id: string
+          restaurant_id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at?: string
+          host_user_id: string
+          id?: string
+          restaurant_id: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          host_user_id?: string
+          id?: string
+          restaurant_id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_sessions_host_user_id_fkey"
+            columns: ["host_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_sessions_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
         ]
@@ -299,6 +509,8 @@ export type Database = {
           rating: number
           restaurant_id: string
           review_count: number
+          seed_rating: number
+          seed_review_count: number
           slug: string
           source_url: string | null
           tags: string[]
@@ -321,6 +533,8 @@ export type Database = {
           rating?: number
           restaurant_id: string
           review_count?: number
+          seed_rating?: number
+          seed_review_count?: number
           slug: string
           source_url?: string | null
           tags?: string[]
@@ -342,6 +556,8 @@ export type Database = {
           rating?: number
           restaurant_id?: string
           review_count?: number
+          seed_rating?: number
+          seed_review_count?: number
           slug?: string
           source_url?: string | null
           tags?: string[]
@@ -970,6 +1186,26 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_group_session: {
+        Args: { p_restaurant_id: string; p_title?: string }
+        Returns: {
+          code: string
+          created_at: string
+          expires_at: string
+          host_user_id: string
+          id: string
+          restaurant_id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "group_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       delete_address: { Args: { p_address_id: string }; Returns: undefined }
       dismiss_welcome_popup: {
         Args: Record<PropertyKey, never>
@@ -984,7 +1220,28 @@ export type Database = {
         Returns: undefined
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_group_member: { Args: { p_session_id: string }; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      join_group_session: {
+        Args: { p_code: string }
+        Returns: {
+          code: string
+          created_at: string
+          expires_at: string
+          host_user_id: string
+          id: string
+          restaurant_id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "group_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       mark_order_paid: {
         Args: {
           p_amount_kobo: number
@@ -1189,6 +1446,26 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      upsert_dish_review: {
+        Args: { p_comment?: string; p_menu_item_id: string; p_rating: number }
+        Returns: {
+          comment: string | null
+          created_at: string
+          id: string
+          menu_item_id: string
+          order_id: string
+          rating: number
+          reviewer_name: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dish_reviews"
           isOneToOne: true
           isSetofReturn: false
         }

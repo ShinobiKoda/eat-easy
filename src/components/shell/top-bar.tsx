@@ -24,6 +24,10 @@ function headingFor(pathname: string): Heading {
         : { title: "Restaurants", description: "Where are we eating?" };
     case "favorites":
       return { title: "Favorites", description: "Saved kitchens & dishes" };
+    case "group":
+      return second
+        ? { title: "Group order", description: "Order together", back: "/group" }
+        : { title: "Group orders", description: "Order with friends" };
     case "orders":
       return second ? { title: "Order", description: "Track your order", back: "/orders" } : { title: "Orders", description: "Your orders" };
     case "checkout":
